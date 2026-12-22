@@ -46,14 +46,14 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Търсене по име, ID или локация…"
-          className="w-full rounded-xl border border-white/10 bg-alt px-4 py-2.5 text-sm text-white placeholder-subtle outline-none transition focus:border-magenta/60"
+          className="w-full rounded-xl border border-white/10 bg-alt px-4 py-2.5 text-sm text-ink placeholder-subtle outline-none transition focus:border-magenta/60"
         />
         <button
           onClick={() => setFreshOnly((v) => !v)}
           className={`shrink-0 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
             freshOnly
               ? 'border-magenta/60 bg-magenta/15 text-magenta'
-              : 'border-white/10 bg-alt text-muted hover:text-white'
+              : 'border-white/10 bg-alt text-muted hover:text-ink'
           }`}
         >
           Само активни (1ч)
@@ -99,7 +99,7 @@ function SummaryCard({
   return (
     <div className="rounded-2xl border border-white/5 bg-card p-4">
       <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 font-bold ${small ? 'text-sm' : 'text-2xl'} ${color ?? 'text-white'}`}>
+      <p className={`mt-1 font-bold ${small ? 'text-sm' : 'text-2xl'} ${color ?? 'text-ink'}`}>
         {value}
       </p>
     </div>
@@ -129,7 +129,7 @@ function StationCard({
           }`}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-white">{node.name}</p>
+          <p className="truncate font-semibold text-ink">{node.name}</p>
           <p className="truncate text-xs text-muted">
             {node.id}
             {node.location && node.location !== node.name ? ` · ${node.location}` : ''}
@@ -142,7 +142,7 @@ function StationCard({
             onStar();
           }}
           className={`text-lg leading-none transition ${
-            favorite ? 'text-yellow-400' : 'text-subtle hover:text-white'
+            favorite ? 'text-yellow-400' : 'text-subtle hover:text-ink'
           }`}
           aria-label="Любима"
         >
@@ -164,7 +164,7 @@ function Value({ label, value, unit }: { label: string; value: string; unit: str
   return (
     <div className="rounded-lg bg-alt px-1 py-1.5">
       <p className="text-[10px] uppercase tracking-wide text-subtle">{label}</p>
-      <p className="text-xs font-bold text-white">
+      <p className="text-xs font-bold text-ink">
         {value}
         {unit && <span className="ml-0.5 text-[10px] font-normal text-muted">{unit}</span>}
       </p>

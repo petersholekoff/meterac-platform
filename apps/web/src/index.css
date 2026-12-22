@@ -2,6 +2,32 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --c-bg: 11 13 18;
+  --c-card: 20 24 33;
+  --c-alt: 16 20 28;
+  --c-line: 37 43 56;
+  --c-muted: 138 147 163;
+  --c-subtle: 107 114 128;
+  --c-ink: 255 255 255;
+  --c-magenta: 217 70 239;
+  --c-purple: 139 92 246;
+  color-scheme: dark;
+}
+
+.light {
+  --c-bg: 244 246 250;
+  --c-card: 255 255 255;
+  --c-alt: 237 241 247;
+  --c-line: 214 221 231;
+  --c-muted: 90 99 113;
+  --c-subtle: 122 131 145;
+  --c-ink: 17 20 27;
+  --c-magenta: 162 28 175;
+  --c-purple: 109 40 217;
+  color-scheme: light;
+}
+
 html,
 body,
 #root {
@@ -9,7 +35,7 @@ body,
 }
 
 body {
-  @apply bg-bg text-white antialiased;
+  @apply bg-bg text-ink antialiased;
 }
 
 ::-webkit-scrollbar {

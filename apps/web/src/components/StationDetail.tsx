@@ -80,7 +80,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
       <div className="flex items-center gap-3">
         <button
           onClick={onBack}
-          className="rounded-xl border border-white/10 bg-alt px-3 py-2 text-sm text-muted transition hover:text-white"
+          className="rounded-xl border border-white/10 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
         >
           ← Назад
         </button>
@@ -95,7 +95,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
         <button
           onClick={onStar}
           className={`text-2xl leading-none transition ${
-            favorite ? 'text-yellow-400' : 'text-subtle hover:text-white'
+            favorite ? 'text-yellow-400' : 'text-subtle hover:text-ink'
           }`}
           aria-label="Любима"
         >
@@ -218,7 +218,7 @@ function Chip({
       className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
         active
           ? 'border-magenta/60 bg-magenta/15 text-magenta'
-          : 'border-white/10 bg-alt text-muted hover:text-white'
+          : 'border-white/10 bg-alt text-muted hover:text-ink'
       }`}
     >
       {children}

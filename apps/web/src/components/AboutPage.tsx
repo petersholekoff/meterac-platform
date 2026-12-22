@@ -27,7 +27,7 @@ export function AboutPage() {
           METER.AC е отворена, многослойна мрежа за непрекъснат мониторинг на атмосферата,
           климата и околната среда в България. Измерванията са с висока времева резолюция
           (5 минути) от равномерно разпределени наземни станции — от градове до планински
-          върхове. Данните са публични под лиценз <b className="text-white">CC0</b> и се
+          върхове. Данните са публични под лиценз <b className="text-ink">CC0</b> и се
           разпространяват по принципите на FAIR данните.
         </p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -125,7 +125,7 @@ export function AboutPage() {
       <section className="rounded-2xl border border-white/5 bg-card p-6">
         <h2 className="text-lg font-bold">Нашата платформа</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-          <b className="text-white">MeterAC Platform</b> е независим локален архив и
+          <b className="text-ink">MeterAC Platform</b> е независим локален архив и
           интерфейс върху публичните данни на METER.AC. Тъй като meter.ac не предоставя
           API и филтри по период, платформата систематично изтегля данните, съхранява ги в
           собствена база и предлага бързо търсене, графики, карта и камери.
@@ -141,7 +141,7 @@ export function AboutPage() {
             href="https://github.com/petersholekoff/meterac-platform"
             target="_blank"
             rel="noreferrer"
-            className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-white"
+            className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
           >
             GitHub ↗
           </a>
@@ -171,7 +171,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
   return (
     <div className="rounded-xl border border-white/5 bg-alt px-3 py-2.5">
       <p className="text-[11px] text-muted">{label}</p>
-      <p className={`mt-0.5 text-xl font-bold ${color ?? 'text-white'}`}>{value}</p>
+      <p className={`mt-0.5 text-xl font-bold ${color ?? 'text-ink'}`}>{value}</p>
     </div>
   );
 }
@@ -201,7 +201,7 @@ function Person({
             href={href}
             target="_blank"
             rel="noreferrer"
-            className="shrink-0 text-xs font-semibold text-muted transition hover:text-white"
+            className="shrink-0 text-xs font-semibold text-muted transition hover:text-ink"
           >
             {linkLabel ?? 'Линк'} ↗
           </a>
@@ -215,7 +215,7 @@ function Person({
 function Org({ name, note, href }: { name: string; note: string; href?: string }) {
   const content = (
     <>
-      <p className="font-semibold text-white">{name}</p>
+      <p className="font-semibold text-ink">{name}</p>
       <p className="mt-0.5 text-xs text-muted">{note}</p>
     </>
   );
@@ -241,7 +241,7 @@ function Publication({ title, meta, href }: { title: string; meta: string; href:
       rel="noreferrer"
       className="block rounded-xl border border-white/5 bg-alt p-4 transition hover:border-magenta/40"
     >
-      <p className="text-sm font-semibold text-white">{title}</p>
+      <p className="text-sm font-semibold text-ink">{title}</p>
       <p className="mt-0.5 text-xs text-muted">{meta} · DOI ↗</p>
     </a>
   );
@@ -253,7 +253,7 @@ function LinkPill({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-white"
+      className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
     >
       {label} ↗
     </a>

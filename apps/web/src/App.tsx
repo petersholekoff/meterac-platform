@@ -9,12 +9,21 @@ import { AboutPage } from './components/AboutPage';
 import { goBack, navigate, useRoute } from './router';
 
 const FAV_KEY = 'meterac-favorites';
+const THEME_KEY = 'meterac-theme';
 
 export default function App() {
   const route = useRoute();
   const [nodes, setNodes] = useState<ApiNode[]>([]);
   const [cameras, setCameras] = useState<CameraInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
+  const [theme, setTheme] = useState<'dark' | 'light'>(() =>
+    localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'
+  );
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('light', theme === 'light');
+    localStorage.setItem(THEME_KEY, theme);
+  }, [theme]);
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(FAV_KEY);
@@ -66,7 +75,7 @@ export default function App() {
     setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
   return (
-    <div className="min-h-screen bg-bg text-white">
+    <div className="min-h-screen bg-bg text-ink">
       <header className="sticky top-0 z-10 border-b border-white/5 bg-bg/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <button
@@ -89,6 +98,14 @@ export default function App() {
           >
             meter.ac ↗
           </a>
+          <button
+            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
+            className="ml-auto rounded-xl border border-white/10 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
+            aria-label="Смени темата"
+            title={theme === 'dark' ? 'Светла тема' : 'Тъмна тема'}
+          >
+            {theme === 'dark' ? '☀' : '☾'}
+          </button>
         </div>
       </header>
 
@@ -152,7 +169,7 @@ function SegButton({
     <button
       onClick={onClick}
       className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
-        active ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-white'
+        active ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
       }`}
     >
       {children}

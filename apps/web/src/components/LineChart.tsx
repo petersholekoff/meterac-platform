@@ -51,7 +51,7 @@ export function LineChart({ points, color, unit, decimals }: Props) {
         },
         xAxis: {
           type: 'time',
-          axisLine: { lineStyle: { color: '#252B38' } },
+          axisLine: { lineStyle: { color: 'rgba(138,147,163,0.35)' } },
           axisLabel: { color: '#8A93A3', fontSize: 10 },
           splitLine: { show: false }
         },
@@ -59,7 +59,7 @@ export function LineChart({ points, color, unit, decimals }: Props) {
           type: 'value',
           scale: true,
           axisLabel: { color: '#8A93A3', fontSize: 10 },
-          splitLine: { lineStyle: { color: '#1B2130' } }
+          splitLine: { lineStyle: { color: 'rgba(138,147,163,0.18)' } }
         },
         series: [
           {
