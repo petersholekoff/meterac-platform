@@ -2,17 +2,23 @@
 
 Локална платформа за **архив, анализ и визуализация** на данните от [meter.ac](https://meter.ac) — мрежа от метеорологични и екологични сензорни станции в България.
 
+Публична инсталация: **https://meterac.example/**
+
 ![Станции](docs/screenshot-stations.png)
 
-## Какво представлява
+## Функции
 
-meter.ac публикува данни само като файлове (HTML/CSV), без API и без филтри по период. Тази платформа ги изтегля систематично, съхранява ги в собствена база и предоставя бърз интерфейс за разглеждане на цялата история.
-
-- **Пълен архив** — цялата raw история (~94 млн. 5-минутни записа от 232 станции) + дневни агрегати от 2018 г.
-- **Визуализация** — интерактивни графики по станция, метрика и период (6H → 10Y)
-- **Карта** — всички станции с текущи стойности и търсене
-- **Камери** — активните камери на станциите с видео
-- **REST API** — JSON достъп до всички данни, подходящ и за мобилно приложение
+- **Пълен архив** — 90+ млн. 5-минутни записа от 232 станции + дневни агрегати от 2018 г. в собствена SQLite база
+- **Графики по станция** — 7 метрики × периоди 6H / 24H / 7D / 30D / 6M / 1Y / 10Y, с автоматично падане към дневни агрегати
+- **Сравнение** — до 4 станции в една графика (overlay с легенда)
+- **Карта** — всички станции с филтри по статус (активни / онлайн / офлайн)
+- **Камери** — само активните (до 14 дни), с постер кадър и видео
+- **AQI** — европейски индекс за качество на въздуха с цветове за PM2.5/PM10
+- **Качество на данните** — uptime 30d, покритие за период, брой и най-дълга липсваща дупка
+- **Интерфейс** — тъмна/светла тема, български/английски, мобилна навигация
+- **PWA** — инсталируема на телефон, с офлайн shell
+- **REST API** с OpenAPI документация на `/api/docs`
+- **CSV експорт** на графиката
 
 ## Стек
 
@@ -23,6 +29,7 @@ meter.ac публикува данни само като файлове (HTML/CS
 | API | Fastify |
 | Интерфейс | React + Vite + Tailwind CSS + ECharts + Leaflet |
 | Монорепо | npm workspaces |
+| Тестове / CI | `node --test` + GitHub Actions |
 
 ## Структура
 
@@ -30,8 +37,8 @@ meter.ac публикува данни само като файлове (HTML/CS
 meterac-platform/
 ├── packages/core/   # SQLite схема, клиент към meter.ac, парсери, формули (Psea, Tdew)
 ├── apps/ingest/     # worker: current / daily / backfill / cameras / serve
-├── apps/api/        # REST API (Fastify)
-└── apps/web/        # React интерфейс
+├── apps/api/        # REST API (Fastify) + сервиране на web build-а
+└── apps/web/        # React интерфейс (i18n, PWA, карта, графики)
 ```
 
 ## Стартиране
@@ -44,10 +51,11 @@ npm run ingest -- metadata
 npm run ingest -- current
 npm run ingest -- daily               # дневни агрегати за всички станции
 npm run ingest -- backfill            # пълна raw история за всички (няколко GB)
+npm run ingest -- cameras            # кои камери са активни
 
 # сървъри
-npm run dev:api                       # http://127.0.0.1:8787
-npm run dev:web                       # http://127.0.0.1:5173
+npm run dev:api                       # http://127.0.0.1:8787 (API + готовия интерфейс)
+npm run dev:web                       # http://127.0.0.1:5173 (dev режим с HMR)
 
 # непрекъснато обновяване (current на 5 мин, daily на 24 ч, камери на 6 ч)
 npm run ingest -- serve
@@ -62,8 +70,19 @@ GET /api/summary
 GET /api/nodes
 GET /api/nodes/:id
 GET /api/nodes/:id/series?metric=t|dew|p|p_raw|rh|pm25|pm10|cpm&res=raw|daily&from=&to=
+GET /api/nodes/:id/quality?from=&to=
 GET /api/cameras
+GET /api/openapi.json
 ```
+
+Човешки четирима документация: `/api/docs`.
+
+## Деплой (тази машина)
+
+- `meterac-api.service` (systemd) стартира API-то автоматично при boot
+- Tailscale Funnel дава публичния HTTPS адрес (`tailscale funnel 8787`)
+- cron обновява данните: current на 5 мин, daily в 02:15, камери на 6 ч
+- Скрипт-обвивка: `scripts/cron-ingest.sh`
 
 ## Източници на данни
 
@@ -76,9 +95,25 @@ GET /api/cameras
 
 ## Скриншоти
 
-| Станция с графика | Карта |
+**Desktop**
+
+| Списък | Карта |
 |---|---|
-| ![Станция](docs/screenshot-node.png) | ![Карта](docs/screenshot-map.png) |
+| ![Станции](docs/screenshot-stations.png) | ![Карта](docs/screenshot-map.png) |
+
+| Станция с графика | Сравнение |
+|---|---|
+| ![Станция](docs/screenshot-node.png) | ![Сравнение](docs/screenshot-compare.png) |
+
+| Камери | За meter.ac |
+|---|---|
+| ![Камери](docs/screenshot-cameras.png) | ![За meter.ac](docs/screenshot-about.png) |
+
+**Mobile**
+
+| Станции | Карта | Станция | Сравнение |
+|---|---|---|---|
+| ![Станции](docs/screenshot-mobile.png) | ![Карта](docs/screenshot-mobile-map.png) | ![Станция](docs/screenshot-mobile-node.png) | ![Сравнение](docs/screenshot-mobile-compare.png) |
 
 ## Лиценз
 
