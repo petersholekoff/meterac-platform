@@ -1,0 +1,30 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Инсталиране на зависимости
+        run: npm ci
+
+      - name: Проверка на backend синтаксиса
+        run: |
+          node --check apps/api/src/server.js
+          node --check apps/ingest/src/index.js
+          node --check packages/core/src/meter.js
+          node --check packages/core/src/db.js
+
+      - name: Build на frontend
+        run: npm run build:web
