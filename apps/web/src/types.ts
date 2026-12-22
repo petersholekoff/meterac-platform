@@ -54,3 +54,10 @@ export interface SeriesResponse {
   resolution: 'raw' | 'daily';
   points: [number, number][];
 }
+
+export interface Summary {
+  nodes: number;
+  online: number;
+  active: number;
+  lastRun: { kind: string; status: string; finished_at: number | null } | null;
+}

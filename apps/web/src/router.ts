@@ -4,6 +4,7 @@ export type Route =
   | { page: 'home' }
   | { page: 'cameras' }
   | { page: 'map' }
+  | { page: 'about' }
   | { page: 'node'; id: string };
 
 export function parseHash(hash: string): Route {
@@ -11,6 +12,7 @@ export function parseHash(hash: string): Route {
   if (parts[0] === 'node' && parts[1]) return { page: 'node', id: parts[1] };
   if (parts[0] === 'cameras') return { page: 'cameras' };
   if (parts[0] === 'map') return { page: 'map' };
+  if (parts[0] === 'about') return { page: 'about' };
   return { page: 'home' };
 }
 

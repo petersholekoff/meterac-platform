@@ -5,6 +5,7 @@ import { StationList } from './components/StationList';
 import { StationDetail } from './components/StationDetail';
 import { CameraList } from './components/CameraList';
 import { MapView } from './components/MapView';
+import { AboutPage } from './components/AboutPage';
 import { goBack, navigate, useRoute } from './router';
 
 const FAV_KEY = 'meterac-favorites';
@@ -101,7 +102,7 @@ export default function App() {
           />
         ) : (
           <>
-            <div className="mb-5 inline-flex rounded-xl border border-white/10 bg-alt p-1">
+            <div className="mb-5 inline-flex flex-wrap rounded-xl border border-white/10 bg-alt p-1">
               <SegButton active={route.page === 'home'} onClick={() => navigate('/')}>
                 Станции
               </SegButton>
@@ -110,6 +111,9 @@ export default function App() {
               </SegButton>
               <SegButton active={route.page === 'map'} onClick={() => navigate('/map')}>
                 Карта
+              </SegButton>
+              <SegButton active={route.page === 'about'} onClick={() => navigate('/about')}>
+                За meter.ac
               </SegButton>
             </div>
 
@@ -123,8 +127,10 @@ export default function App() {
               />
             ) : route.page === 'cameras' ? (
               <CameraList cameras={cameras} />
-            ) : (
+            ) : route.page === 'map' ? (
               <MapView nodes={nodes} onSelect={(id) => navigate(`/node/${id}`)} />
+            ) : (
+              <AboutPage />
             )}
           </>
         )}

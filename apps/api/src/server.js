@@ -154,7 +154,7 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
 
 const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
 if (fs.existsSync(webDist)) {
-  await app.register(fastifyStatic, { root: webDist, wildcard: false });
+  await app.register(fastifyStatic, { root: webDist });
   app.setNotFoundHandler((req, reply) => {
     if (req.raw.url?.startsWith('/api/')) return reply.code(404).send({ error: 'not found' });
     return reply.sendFile('index.html');
