@@ -1,4 +1,7 @@
 import Fastify from 'fastify';
+import fastifyStatic from '@fastify/static';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { openDb, defaultDbPath } from '@meterac/core';
 
 const db = openDb(process.env.METERAC_DB || defaultDbPath);
@@ -148,5 +151,14 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
   const points = rows.map((r) => [resolution === 'daily' ? Date.parse(r.date) : r.ts, r.v]);
   return { nodeId: id, metric, resolution, points: downsample(points) };
 });
+
+const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
+if (fs.existsSync(webDist)) {
+  await app.register(fastifyStatic, { root: webDist, wildcard: false });
+  app.setNotFoundHandler((req, reply) => {
+    if (req.raw.url?.startsWith('/api/')) return reply.code(404).send({ error: 'not found' });
+    return reply.sendFile('index.html');
+  });
+}
 
 await app.listen({ port: Number(process.env.PORT) || 8787, host: process.env.HOST || '0.0.0.0' });

@@ -76,13 +76,18 @@ export default function App() {
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-magenta to-purple text-sm font-black">
               M
             </div>
-            <div>
-              <p className="text-sm font-bold leading-tight">
-                MeterAC <span className="text-magenta">Platform</span>
-              </p>
-              <p className="text-[11px] leading-tight text-subtle">локален архив · meter.ac</p>
-            </div>
+            <p className="text-sm font-bold leading-tight">
+              MeterAC <span className="text-magenta">Platform</span>
+            </p>
           </button>
+          <a
+            href="https://meter.ac"
+            target="_blank"
+            rel="noreferrer"
+            className="text-[11px] text-subtle transition hover:text-magenta"
+          >
+            meter.ac ↗
+          </a>
         </div>
       </header>
 
