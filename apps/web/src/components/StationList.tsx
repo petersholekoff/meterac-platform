@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ApiNode } from '../types';
 import { fmt0, fmt1, fmtDateTime } from '../format';
+import { pm25Level } from '../aqi';
 
 interface Props {
   nodes: ApiNode[];
@@ -153,18 +154,28 @@ function StationCard({
       <div className="mt-4 grid grid-cols-4 gap-2 text-center">
         <Value label="T" value={fmt1(node.t)} unit="°C" />
         <Value label="RH" value={fmt0(node.rh)} unit="%" />
-        <Value label="PM2.5" value={fmt0(node.pm25)} unit="µg" />
+        <Value label="PM2.5" value={fmt0(node.pm25)} unit="µg" color={pm25Level(node.pm25)?.color} />
         <Value label="CPM" value={fmt0(node.cpm)} unit="" />
       </div>
     </div>
   );
 }
 
-function Value({ label, value, unit }: { label: string; value: string; unit: string }) {
+function Value({
+  label,
+  value,
+  unit,
+  color
+}: {
+  label: string;
+  value: string;
+  unit: string;
+  color?: string;
+}) {
   return (
     <div className="rounded-lg bg-alt px-1 py-1.5">
       <p className="text-[10px] uppercase tracking-wide text-subtle">{label}</p>
-      <p className="text-xs font-bold text-ink">
+      <p className={`text-xs font-bold ${color ? '' : 'text-ink'}`} style={color ? { color } : undefined}>
         {value}
         {unit && <span className="ml-0.5 text-[10px] font-normal text-muted">{unit}</span>}
       </p>

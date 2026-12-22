@@ -3,6 +3,7 @@ import type { NodeDetail, SeriesResponse } from '../types';
 import { fetchNode, fetchSeries } from '../api';
 import { METRICS, RANGES, type RangeKey } from '../metrics';
 import { fmt0, fmt1, fmtDateTime } from '../format';
+import { AQI_LEVELS, pm10Level, pm25Level } from '../aqi';
 import { LineChart } from './LineChart';
 
 interface Props {
@@ -109,9 +110,29 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
         <Tile label="Налягане" value={`${fmt1(node?.p_sea)} hPa`} color="#C084FC" />
         <Tile label="Сурово P" value={`${fmt1(node?.p_raw)} hPa`} color="#C084FC" />
         <Tile label="Влажност" value={`${fmt0(node?.rh)} %`} color="#38BDF8" />
-        <Tile label="PM2.5" value={`${fmt0(node?.pm25)} µg/m³`} color="#34D399" />
-        <Tile label="PM10" value={`${fmt0(node?.pm10)} µg/m³`} color="#FB923C" />
+        <Tile
+          label="PM2.5"
+          value={`${fmt0(node?.pm25)} µg/m³`}
+          color={pm25Level(node?.pm25)?.color ?? '#34D399'}
+          badge={pm25Level(node?.pm25)?.label}
+        />
+        <Tile
+          label="PM10"
+          value={`${fmt0(node?.pm10)} µg/m³`}
+          color={pm10Level(node?.pm10)?.color ?? '#FB923C'}
+          badge={pm10Level(node?.pm10)?.label}
+        />
         <Tile label="Радиация" value={`${fmt0(node?.cpm)} CPM`} color="#A3E635" />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-subtle">
+        <span>AQI:</span>
+        {AQI_LEVELS.map((l) => (
+          <span key={l.label} className="flex items-center gap-1">
+            <i className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: l.color }} />
+            {l.label}
+          </span>
+        ))}
       </div>
 
       <div className="rounded-2xl border border-line/50 bg-card p-4">
@@ -193,10 +214,27 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
   );
 }
 
-function Tile({ label, value, color }: { label: string; value: string; color: string }) {
+function Tile({
+  label,
+  value,
+  color,
+  badge
+}: {
+  label: string;
+  value: string;
+  color: string;
+  badge?: string;
+}) {
   return (
     <div className="rounded-xl border border-line/50 bg-alt px-3 py-2">
-      <p className="text-[11px] text-muted">{label}</p>
+      <div className="flex items-center justify-between gap-1">
+        <p className="text-[11px] text-muted">{label}</p>
+        {badge && (
+          <span className="text-[9px] font-semibold" style={{ color }}>
+            {badge}
+          </span>
+        )}
+      </div>
       <p className="text-sm font-bold" style={{ color }}>
         {value}
       </p>
