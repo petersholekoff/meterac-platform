@@ -16,15 +16,15 @@
 }
 
 .light {
-  --c-bg: 244 246 250;
+  --c-bg: 232 235 241;
   --c-card: 255 255 255;
-  --c-alt: 237 241 247;
-  --c-line: 214 221 231;
-  --c-muted: 90 99 113;
-  --c-subtle: 122 131 145;
-  --c-ink: 17 20 27;
-  --c-magenta: 162 28 175;
-  --c-purple: 109 40 217;
+  --c-alt: 225 230 238;
+  --c-line: 190 198 210;
+  --c-muted: 59 67 80;
+  --c-subtle: 84 93 107;
+  --c-ink: 8 10 14;
+  --c-magenta: 150 20 165;
+  --c-purple: 91 33 182;
   color-scheme: light;
 }
 

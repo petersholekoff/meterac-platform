@@ -19,7 +19,7 @@ export function AboutPage() {
 
   return (
     <div className="space-y-6">
-      <section className="rounded-2xl border border-white/5 bg-card p-6">
+      <section className="rounded-2xl border border-line/50 bg-card p-6">
         <h1 className="text-2xl font-bold">
           За <span className="text-magenta">METER.AC</span>
         </h1>
@@ -42,7 +42,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/5 bg-card p-6">
+      <section className="rounded-2xl border border-line/50 bg-card p-6">
         <h2 className="text-lg font-bold">Екип</h2>
         <p className="mt-1 text-xs text-muted">
           Хората, които стоят зад METER.AC (по публикации и официалните страници на мрежата).
@@ -73,7 +73,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/5 bg-card p-6">
+      <section className="rounded-2xl border border-line/50 bg-card p-6">
         <h2 className="text-lg font-bold">Институции</h2>
         <p className="mt-1 text-xs text-muted">METER.AC се разработва и поддържа съвместно от:</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -86,7 +86,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/5 bg-card p-6">
+      <section className="rounded-2xl border border-line/50 bg-card p-6">
         <h2 className="text-lg font-bold">Публикации</h2>
         <div className="mt-4 space-y-3">
           <Publication
@@ -122,7 +122,7 @@ export function AboutPage() {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/5 bg-card p-6">
+      <section className="rounded-2xl border border-line/50 bg-card p-6">
         <h2 className="text-lg font-bold">Нашата платформа</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
           <b className="text-ink">MeterAC Platform</b> е независим локален архив и
@@ -141,17 +141,17 @@ export function AboutPage() {
             href="https://github.com/petersholekoff/meterac-platform"
             target="_blank"
             rel="noreferrer"
-            className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
+            className="rounded-full border border-line/70 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
           >
             GitHub ↗
           </a>
-          <span className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs text-subtle">
+          <span className="rounded-full border border-line/70 bg-alt px-3 py-1.5 text-xs text-subtle">
             Лиценз: PolyForm Noncommercial 1.0.0
           </span>
         </div>
       </section>
 
-      <section className="rounded-2xl border border-white/5 bg-card p-6">
+      <section className="rounded-2xl border border-line/50 bg-card p-6">
         <h2 className="text-lg font-bold">Връзки</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <LinkPill href="https://meter.ac" label="meter.ac" />
@@ -169,7 +169,7 @@ export function AboutPage() {
 
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-alt px-3 py-2.5">
+    <div className="rounded-xl border border-line/50 bg-alt px-3 py-2.5">
       <p className="text-[11px] text-muted">{label}</p>
       <p className={`mt-0.5 text-xl font-bold ${color ?? 'text-ink'}`}>{value}</p>
     </div>
@@ -190,7 +190,7 @@ function Person({
   linkLabel?: string;
 }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-alt p-4">
+    <div className="rounded-xl border border-line/50 bg-alt p-4">
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold">{name}</p>
@@ -224,12 +224,12 @@ function Org({ name, note, href }: { name: string; note: string; href?: string }
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="rounded-xl border border-white/5 bg-alt p-4 transition hover:border-magenta/40"
+      className="rounded-xl border border-line/50 bg-alt p-4 transition hover:border-magenta/40"
     >
       {content}
     </a>
   ) : (
-    <div className="rounded-xl border border-white/5 bg-alt p-4">{content}</div>
+    <div className="rounded-xl border border-line/50 bg-alt p-4">{content}</div>
   );
 }
 
@@ -239,7 +239,7 @@ function Publication({ title, meta, href }: { title: string; meta: string; href:
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="block rounded-xl border border-white/5 bg-alt p-4 transition hover:border-magenta/40"
+      className="block rounded-xl border border-line/50 bg-alt p-4 transition hover:border-magenta/40"
     >
       <p className="text-sm font-semibold text-ink">{title}</p>
       <p className="mt-0.5 text-xs text-muted">{meta} · DOI ↗</p>
@@ -253,7 +253,7 @@ function LinkPill({ href, label }: { href: string; label: string }) {
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="rounded-full border border-white/10 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
+      className="rounded-full border border-line/70 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
     >
       {label} ↗
     </a>

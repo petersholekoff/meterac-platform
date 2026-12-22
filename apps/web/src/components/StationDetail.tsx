@@ -80,7 +80,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
       <div className="flex items-center gap-3">
         <button
           onClick={onBack}
-          className="rounded-xl border border-white/10 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
+          className="rounded-xl border border-line/70 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
         >
           ← Назад
         </button>
@@ -114,7 +114,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
         <Tile label="Радиация" value={`${fmt0(node?.cpm)} CPM`} color="#A3E635" />
       </div>
 
-      <div className="rounded-2xl border border-white/5 bg-card p-4">
+      <div className="rounded-2xl border border-line/50 bg-card p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-semibold">Графика</h3>
           <span className="text-xs text-subtle">
@@ -167,14 +167,14 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-white/5 bg-card p-4">
+        <div className="rounded-2xl border border-line/50 bg-card p-4">
           <p className="text-xs text-muted">Дневни данни</p>
           <p className="mt-1 font-semibold">{node?.daily.n ?? 0} дни</p>
           <p className="text-xs text-subtle">
             {node?.daily.first ?? '—'} → {node?.daily.last ?? '—'}
           </p>
         </div>
-        <div className="rounded-2xl border border-white/5 bg-card p-4">
+        <div className="rounded-2xl border border-line/50 bg-card p-4">
           <p className="text-xs text-muted">Raw архив</p>
           <p className="mt-1 font-semibold">
             {node?.backfill?.status === 'done'
@@ -194,7 +194,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
 
 function Tile({ label, value, color }: { label: string; value: string; color: string }) {
   return (
-    <div className="rounded-xl border border-white/5 bg-alt px-3 py-2">
+    <div className="rounded-xl border border-line/50 bg-alt px-3 py-2">
       <p className="text-[11px] text-muted">{label}</p>
       <p className="text-sm font-bold" style={{ color }}>
         {value}
@@ -218,7 +218,7 @@ function Chip({
       className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${
         active
           ? 'border-magenta/60 bg-magenta/15 text-magenta'
-          : 'border-white/10 bg-alt text-muted hover:text-ink'
+          : 'border-line/70 bg-alt text-muted hover:text-ink'
       }`}
     >
       {children}

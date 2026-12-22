@@ -22,7 +22,7 @@ export function CameraList({ cameras }: { cameras: CameraInfo[] }) {
 function CameraCard({ camera }: { camera: CameraInfo }) {
   const [playing, setPlaying] = useState(false);
   return (
-    <div className="overflow-hidden rounded-2xl border border-white/5 bg-card">
+    <div className="overflow-hidden rounded-2xl border border-line/50 bg-card">
       <div className="flex items-center justify-between gap-2 px-4 py-3">
         <div className="min-w-0">
           <p className="truncate font-semibold">{camera.name}</p>

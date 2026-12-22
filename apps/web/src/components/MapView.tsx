@@ -76,7 +76,7 @@ export function MapView({ nodes, onSelect }: Props) {
     <div className="relative">
       <div
         ref={el}
-        className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-white/5"
+        className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
       />
       <div className="pointer-events-none absolute bottom-4 left-4 z-[500] flex gap-3 rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
         <span className="flex items-center gap-1.5">

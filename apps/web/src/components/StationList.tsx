@@ -46,14 +46,14 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Търсене по име, ID или локация…"
-          className="w-full rounded-xl border border-white/10 bg-alt px-4 py-2.5 text-sm text-ink placeholder-subtle outline-none transition focus:border-magenta/60"
+          className="w-full rounded-xl border border-line/70 bg-alt px-4 py-2.5 text-sm text-ink placeholder-subtle outline-none transition focus:border-magenta/60"
         />
         <button
           onClick={() => setFreshOnly((v) => !v)}
           className={`shrink-0 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
             freshOnly
               ? 'border-magenta/60 bg-magenta/15 text-magenta'
-              : 'border-white/10 bg-alt text-muted hover:text-ink'
+              : 'border-line/70 bg-alt text-muted hover:text-ink'
           }`}
         >
           Само активни (1ч)
@@ -97,7 +97,7 @@ function SummaryCard({
   small?: boolean;
 }) {
   return (
-    <div className="rounded-2xl border border-white/5 bg-card p-4">
+    <div className="rounded-2xl border border-line/50 bg-card p-4">
       <p className="text-xs text-muted">{label}</p>
       <p className={`mt-1 font-bold ${small ? 'text-sm' : 'text-2xl'} ${color ?? 'text-ink'}`}>
         {value}
@@ -120,7 +120,7 @@ function StationCard({
   return (
     <div
       onClick={onSelect}
-      className="cursor-pointer rounded-2xl border border-white/5 bg-card p-4 transition hover:border-magenta/40"
+      className="cursor-pointer rounded-2xl border border-line/50 bg-card p-4 transition hover:border-magenta/40"
     >
       <div className="flex items-start gap-3">
         <span

@@ -76,7 +76,7 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-bg text-ink">
-      <header className="sticky top-0 z-10 border-b border-white/5 bg-bg/80 backdrop-blur">
+      <header className="sticky top-0 z-10 border-b border-line/50 bg-bg/80 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
           <button
             onClick={() => navigate('/')}
@@ -100,7 +100,7 @@ export default function App() {
           </a>
           <button
             onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            className="ml-auto rounded-xl border border-white/10 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
+            className="ml-auto rounded-xl border border-line/70 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
             aria-label="Смени темата"
             title={theme === 'dark' ? 'Светла тема' : 'Тъмна тема'}
           >
@@ -119,7 +119,7 @@ export default function App() {
           />
         ) : (
           <>
-            <div className="mb-5 inline-flex flex-wrap rounded-xl border border-white/10 bg-alt p-1">
+            <div className="mb-5 inline-flex flex-wrap rounded-xl border border-line/70 bg-alt p-1">
               <SegButton active={route.page === 'home'} onClick={() => navigate('/')}>
                 Станции
               </SegButton>
