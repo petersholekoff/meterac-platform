@@ -6,6 +6,7 @@ import { StationDetail } from './components/StationDetail';
 import { CameraList } from './components/CameraList';
 import { MapView } from './components/MapView';
 import { AboutPage } from './components/AboutPage';
+import { ComparePage } from './components/ComparePage';
 import { goBack, navigate, useRoute } from './router';
 
 const FAV_KEY = 'meterac-favorites';
@@ -123,6 +124,9 @@ export default function App() {
               <SegButton active={route.page === 'home'} onClick={() => navigate('/')}>
                 Станции
               </SegButton>
+              <SegButton active={route.page === 'compare'} onClick={() => navigate('/compare')}>
+                Сравнение
+              </SegButton>
               <SegButton active={route.page === 'cameras'} onClick={() => navigate('/cameras')}>
                 Камери{cameras.length ? ` (${cameras.length})` : ''}
               </SegButton>
@@ -146,6 +150,8 @@ export default function App() {
               <CameraList cameras={cameras} />
             ) : route.page === 'map' ? (
               <MapView nodes={nodes} onSelect={(id) => navigate(`/node/${id}`)} />
+            ) : route.page === 'compare' ? (
+              <ComparePage nodes={nodes} favorites={favorites} />
             ) : (
               <AboutPage />
             )}

@@ -1,14 +1,20 @@
 import * as echarts from 'echarts';
 import { useEffect, useRef } from 'react';
 
-interface Props {
-  points: [number, number][];
+export interface ChartSeries {
+  name: string;
   color: string;
-  unit: string;
-  decimals: number;
+  points: [number, number][];
 }
 
-export function LineChart({ points, color, unit, decimals }: Props) {
+interface Props {
+  series: ChartSeries[];
+  unit: string;
+  decimals: number;
+  showLegend?: boolean;
+}
+
+export function LineChart({ series, unit, decimals, showLegend = false }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
 
@@ -30,23 +36,33 @@ export function LineChart({ points, color, unit, decimals }: Props) {
       {
         backgroundColor: 'transparent',
         animationDuration: 300,
-        grid: { left: 52, right: 16, top: 24, bottom: 30 },
+        legend: showLegend
+          ? {
+              top: 0,
+              textStyle: { color: '#8A93A3', fontSize: 11 },
+              itemWidth: 14,
+              itemHeight: 8
+            }
+          : undefined,
+        grid: { left: 52, right: 16, top: showLegend ? 34 : 24, bottom: 30 },
         tooltip: {
           trigger: 'axis',
           backgroundColor: '#1B2130',
           borderColor: '#252B38',
           textStyle: { color: '#fff', fontSize: 12 },
           formatter: (params: unknown) => {
-            const arr = params as { value: [number, number] }[];
+            const arr = params as { seriesName: string; value: [number, number] }[];
             if (!Array.isArray(arr) || !arr.length) return '';
-            const [ts, v] = arr[0].value;
-            const date = new Date(ts).toLocaleString('bg-BG', {
+            const date = new Date(arr[0].value[0]).toLocaleString('bg-BG', {
               day: '2-digit',
               month: '2-digit',
               hour: '2-digit',
               minute: '2-digit'
             });
-            return `${date}<br/><b>${Number(v).toFixed(decimals)} ${unit}</b>`;
+            const lines = arr.map(
+              (p) => `${p.seriesName}: <b>${Number(p.value[1]).toFixed(decimals)} ${unit}</b>`
+            );
+            return `${date}<br/>${lines.join('<br/>')}`;
           }
         },
         xAxis: {
@@ -61,26 +77,28 @@ export function LineChart({ points, color, unit, decimals }: Props) {
           axisLabel: { color: '#8A93A3', fontSize: 10 },
           splitLine: { lineStyle: { color: 'rgba(138,147,163,0.18)' } }
         },
-        series: [
-          {
-            type: 'line',
-            smooth: true,
-            showSymbol: false,
-            data: points,
-            lineStyle: { width: 2.5, color },
-            itemStyle: { color },
-            areaStyle: {
-              color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                { offset: 0, color: hexAlpha(color, 0.35) },
-                { offset: 1, color: hexAlpha(color, 0) }
-              ])
-            }
-          }
-        ]
+        series: series.map((s) => ({
+          name: s.name,
+          type: 'line',
+          smooth: true,
+          showSymbol: false,
+          data: s.points,
+          lineStyle: { width: 2.5, color: s.color },
+          itemStyle: { color: s.color },
+          areaStyle:
+            series.length === 1
+              ? {
+                  color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: hexAlpha(s.color, 0.35) },
+                    { offset: 1, color: hexAlpha(s.color, 0) }
+                  ])
+                }
+              : undefined
+        }))
       },
       true
     );
-  }, [points, color, unit, decimals]);
+  }, [series, unit, decimals, showLegend]);
 
   return <div ref={el} className="h-[340px] w-full" />;
 }

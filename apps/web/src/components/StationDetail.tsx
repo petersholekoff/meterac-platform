@@ -149,8 +149,9 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
             </Center>
           ) : series && series.points.length > 0 ? (
             <LineChart
-              points={series.points}
-              color={metricDef.color}
+              series={[
+                { name: metricDef.label, color: metricDef.color, points: series.points }
+              ]}
               unit={metricDef.unit}
               decimals={metricDef.decimals}
             />
