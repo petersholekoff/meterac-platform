@@ -1,0 +1,24 @@
+import type { ApiNode, CameraInfo, NodeDetail, SeriesResponse } from './types';
+
+async function apiGet<T>(path: string): Promise<T> {
+  const res = await fetch('/api' + path);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+
+export const fetchNodes = () => apiGet<ApiNode[]>('/nodes');
+
+export const fetchCameras = () => apiGet<CameraInfo[]>('/cameras');
+
+export const fetchNode = (id: string) => apiGet<NodeDetail>(`/nodes/${id}`);
+
+export const fetchSeries = (
+  id: string,
+  metric: string,
+  resolution: 'raw' | 'daily',
+  from: number,
+  to: number
+) =>
+  apiGet<SeriesResponse>(
+    `/nodes/${id}/series?metric=${metric}&res=${resolution}&from=${from}&to=${to}`
+  );

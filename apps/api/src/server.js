@@ -1,0 +1,152 @@
+import Fastify from 'fastify';
+import { openDb, defaultDbPath } from '@meterac/core';
+
+const db = openDb(process.env.METERAC_DB || defaultDbPath);
+const app = Fastify({ logger: { level: 'warn' } });
+
+const NODE_SELECT = `
+  SELECT n.id, n.name, n.location, n.lat, n.lon, n.altitude, n.online,
+         n.status_text, n.sensors, n.updated_at,
+         r.ts AS last_ts, r.t, r.dew, r.p_raw, r.p_sea, r.rh, r.pm25, r.pm10, r.cpm
+  FROM nodes n
+  LEFT JOIN readings r ON r.node_id = n.id
+    AND r.ts = (SELECT MAX(ts) FROM readings r2 WHERE r2.node_id = n.id)
+`;
+
+const nodesStmt = db.prepare(`${NODE_SELECT} ORDER BY n.name COLLATE NOCASE`);
+const nodeByIdStmt = db.prepare(`${NODE_SELECT} WHERE n.id = ?`);
+const backfillStmt = db.prepare(`SELECT * FROM backfill WHERE node_id = ?`);
+const dailyStatsStmt = db.prepare(
+  `SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last FROM daily WHERE node_id = ?`
+);
+const summaryStmt = db.prepare(`SELECT COUNT(*) AS n, SUM(online) AS online FROM nodes`);
+const lastRunStmt = db.prepare(
+  `SELECT kind, status, finished_at FROM ingest_runs ORDER BY id DESC LIMIT 1`
+);
+const camerasStmt = db.prepare(`
+  SELECT c.node_id, n.name, n.location, c.video_bytes, c.video_updated_at,
+         c.snap_updated_at, c.active, c.checked_at
+  FROM cameras c
+  JOIN nodes n ON n.id = c.node_id
+  WHERE c.active = 1
+  ORDER BY n.name COLLATE NOCASE, c.node_id
+`);
+const activeCountStmt = db.prepare(`
+  SELECT COUNT(*) AS n FROM nodes n
+  WHERE (SELECT MAX(ts) FROM readings r WHERE r.node_id = n.id) > ?
+`);
+
+const FRESH_WINDOW_MS = 3600_000;
+const withFreshness = (row) => ({
+  ...row,
+  active: row.last_ts != null && Date.now() - row.last_ts <= FRESH_WINDOW_MS ? 1 : 0
+});
+
+const READINGS_COLS = {
+  t: 't',
+  dew: 'dew',
+  p: 'p_sea',
+  p_raw: 'p_raw',
+  rh: 'rh',
+  pm25: 'pm25',
+  pm10: 'pm10',
+  cpm: 'cpm'
+};
+const DAILY_COLS = {
+  t: 't',
+  dew: 'dew',
+  p: 'p_sea',
+  p_raw: 'p',
+  rh: 'rh',
+  pm25: 'pm25',
+  pm10: 'pm10',
+  cpm: 'cpm'
+};
+
+function downsample(points, maxPoints = 1600) {
+  if (points.length <= maxPoints) return points;
+  const size = Math.ceil(points.length / maxPoints);
+  const out = [];
+  for (let i = 0; i < points.length; i += size) {
+    let sumT = 0;
+    let sumV = 0;
+    let n = 0;
+    for (let j = i; j < Math.min(i + size, points.length); j++) {
+      sumT += points[j][0];
+      sumV += points[j][1];
+      n++;
+    }
+    if (n) out.push([Math.round(sumT / n), Math.round((sumV / n) * 10) / 10]);
+  }
+  return out;
+}
+
+app.get('/api/summary', async () => {
+  const nodes = summaryStmt.get();
+  const active = activeCountStmt.get(Date.now() - FRESH_WINDOW_MS);
+  return {
+    nodes: nodes.n,
+    online: nodes.online ?? 0,
+    active: active.n,
+    lastRun: lastRunStmt.get() ?? null
+  };
+});
+
+app.get('/api/nodes', async () => nodesStmt.all().map(withFreshness));
+
+app.get('/api/cameras', async () =>
+  camerasStmt.all().map((c) => ({
+    ...c,
+    video_url: `https://meter.ac/gs/nodes/${c.node_id}/snap-video-last-1d.mp4`,
+    snap_url: `https://meter.ac/gs/nodes/${c.node_id}/snap.jpg`
+  }))
+);
+
+app.get('/api/nodes/:id', async (req, reply) => {
+  const id = req.params.id;
+  const node = nodeByIdStmt.get(id);
+  if (!node) return reply.code(404).send({ error: 'not found' });
+  return {
+    ...withFreshness(node),
+    backfill: backfillStmt.get(id) ?? null,
+    daily: dailyStatsStmt.get(id)
+  };
+});
+
+app.get('/api/nodes/:id/series', async (req, reply) => {
+  const id = req.params.id;
+  const metric = String(req.query.metric ?? 't');
+  const resolution = req.query.res === 'daily' ? 'daily' : 'raw';
+  const cols = resolution === 'daily' ? DAILY_COLS : READINGS_COLS;
+  const col = cols[metric];
+  if (!col) return reply.code(400).send({ error: `unknown metric: ${metric}` });
+
+  const to = Number(req.query.to) || Date.now();
+  const from = Number(req.query.from) || 0;
+
+  let rows;
+  if (resolution === 'daily') {
+    const fromDate = new Date(from).toISOString().slice(0, 10);
+    const toDate = new Date(to).toISOString().slice(0, 10);
+    rows = db
+      .prepare(
+        `SELECT date, ${col} AS v FROM daily
+         WHERE node_id = ? AND date >= ? AND date <= ? AND ${col} IS NOT NULL
+         ORDER BY date`
+      )
+      .all(id, fromDate, toDate);
+  } else {
+    rows = db
+      .prepare(
+        `SELECT ts, ${col} AS v FROM readings
+         WHERE node_id = ? AND ts BETWEEN ? AND ? AND ${col} IS NOT NULL
+         ORDER BY ts`
+      )
+      .all(id, from, to);
+  }
+
+  const points = rows.map((r) => [resolution === 'daily' ? Date.parse(r.date) : r.ts, r.v]);
+  return { nodeId: id, metric, resolution, points: downsample(points) };
+});
+
+await app.listen({ port: Number(process.env.PORT) || 8787, host: process.env.HOST || '0.0.0.0' });

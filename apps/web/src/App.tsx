@@ -1,0 +1,150 @@
+import { useEffect, useState } from 'react';
+import type { ApiNode, CameraInfo } from './types';
+import { fetchCameras, fetchNodes } from './api';
+import { StationList } from './components/StationList';
+import { StationDetail } from './components/StationDetail';
+import { CameraList } from './components/CameraList';
+import { MapView } from './components/MapView';
+import { goBack, navigate, useRoute } from './router';
+
+const FAV_KEY = 'meterac-favorites';
+
+export default function App() {
+  const route = useRoute();
+  const [nodes, setNodes] = useState<ApiNode[]>([]);
+  const [cameras, setCameras] = useState<CameraInfo[]>([]);
+  const [error, setError] = useState<string | null>(null);
+  const [favorites, setFavorites] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(FAV_KEY);
+      return raw ? (JSON.parse(raw) as string[]) : ['N25'];
+    } catch {
+      return ['N25'];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem(FAV_KEY, JSON.stringify(favorites));
+  }, [favorites]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = () =>
+      fetchNodes()
+        .then((n) => {
+          if (!cancelled) {
+            setNodes(n);
+            setError(null);
+          }
+        })
+        .catch((e: unknown) => {
+          if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        });
+    load();
+    const timer = setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (route.page !== 'cameras') return;
+    let cancelled = false;
+    fetchCameras()
+      .then((c) => {
+        if (!cancelled) setCameras(c);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [route.page]);
+
+  const toggleFavorite = (id: string) =>
+    setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
+
+  return (
+    <div className="min-h-screen bg-bg text-white">
+      <header className="sticky top-0 z-10 border-b border-white/5 bg-bg/80 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
+          <button
+            onClick={() => navigate('/')}
+            className="flex items-center gap-3 text-left transition hover:opacity-80"
+            aria-label="Начало"
+          >
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-magenta to-purple text-sm font-black">
+              M
+            </div>
+            <div>
+              <p className="text-sm font-bold leading-tight">
+                MeterAC <span className="text-magenta">Platform</span>
+              </p>
+              <p className="text-[11px] leading-tight text-subtle">локален архив · meter.ac</p>
+            </div>
+          </button>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-4 py-5">
+        {route.page === 'node' ? (
+          <StationDetail
+            id={route.id}
+            favorite={favorites.includes(route.id)}
+            onStar={() => toggleFavorite(route.id)}
+            onBack={goBack}
+          />
+        ) : (
+          <>
+            <div className="mb-5 inline-flex rounded-xl border border-white/10 bg-alt p-1">
+              <SegButton active={route.page === 'home'} onClick={() => navigate('/')}>
+                Станции
+              </SegButton>
+              <SegButton active={route.page === 'cameras'} onClick={() => navigate('/cameras')}>
+                Камери{cameras.length ? ` (${cameras.length})` : ''}
+              </SegButton>
+              <SegButton active={route.page === 'map'} onClick={() => navigate('/map')}>
+                Карта
+              </SegButton>
+            </div>
+
+            {route.page === 'home' ? (
+              <StationList
+                nodes={nodes}
+                favorites={favorites}
+                error={error}
+                onToggleFavorite={toggleFavorite}
+                onSelect={(id) => navigate(`/node/${id}`)}
+              />
+            ) : route.page === 'cameras' ? (
+              <CameraList cameras={cameras} />
+            ) : (
+              <MapView nodes={nodes} onSelect={(id) => navigate(`/node/${id}`)} />
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function SegButton({
+  active,
+  onClick,
+  children
+}: {
+  active: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${
+        active ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-white'
+      }`}
+    >
+      {children}
+    </button>
+  );
+}

@@ -1,0 +1,22 @@
+export const fmt1 = (v: number | null | undefined): string =>
+  v == null ? '—' : v.toFixed(1);
+
+export const fmt0 = (v: number | null | undefined): string =>
+  v == null ? '—' : Math.round(v).toString();
+
+export function fmtBytes(b: number | null | undefined): string {
+  if (!b) return '—';
+  const mb = b / 1048576;
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(1)} MB`;
+}
+
+export function fmtDateTime(ms: number | null | undefined): string {
+  if (!ms) return '—';
+  return new Date(ms).toLocaleString('bg-BG', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+}

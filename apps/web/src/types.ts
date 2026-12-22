@@ -1,0 +1,56 @@
+export interface ApiNode {
+  id: string;
+  name: string;
+  location: string | null;
+  lat: number | null;
+  lon: number | null;
+  altitude: number | null;
+  online: number;
+  status_text: string | null;
+  sensors: string | null;
+  updated_at: number | null;
+  last_ts: number | null;
+  t: number | null;
+  dew: number | null;
+  p_raw: number | null;
+  p_sea: number | null;
+  rh: number | null;
+  pm25: number | null;
+  pm10: number | null;
+  cpm: number | null;
+  active: number;
+}
+
+export interface CameraInfo {
+  node_id: string;
+  name: string;
+  location: string | null;
+  video_bytes: number | null;
+  video_updated_at: number | null;
+  snap_updated_at: number | null;
+  active: number;
+  checked_at: number | null;
+  video_url: string;
+  snap_url: string;
+}
+
+export interface BackfillInfo {
+  node_id: string;
+  status: string;
+  bytes: number | null;
+  rows: number | null;
+  downloaded_at: number | null;
+  error: string | null;
+}
+
+export interface NodeDetail extends ApiNode {
+  backfill: BackfillInfo | null;
+  daily: { n: number; first: string | null; last: string | null };
+}
+
+export interface SeriesResponse {
+  nodeId: string;
+  metric: string;
+  resolution: 'raw' | 'daily';
+  points: [number, number][];
+}
