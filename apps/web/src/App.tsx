@@ -117,19 +117,14 @@ export default function App() {
           </a>
 
           <div className="ml-auto flex items-center gap-2">
-            <div className="flex rounded-xl border border-line/70 bg-alt p-0.5 text-[11px] font-bold">
-              {(['bg', 'en'] as const).map((l) => (
-                <button
-                  key={l}
-                  onClick={() => setLang(l)}
-                  className={`rounded-lg px-2 py-1.5 uppercase transition ${
-                    lang === l ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
-                  }`}
-                >
-                  {l}
-                </button>
-              ))}
-            </div>
+            <button
+              onClick={() => setLang(lang === 'bg' ? 'en' : 'bg')}
+              className="rounded-xl border border-line/70 bg-alt px-3 py-1.5 text-[11px] font-bold uppercase text-muted transition hover:text-ink"
+              aria-label={t('common.langToggle')}
+              title={t('common.langToggle')}
+            >
+              {lang}
+            </button>
             <button
               onClick={() => setTheme((th) => (th === 'dark' ? 'light' : 'dark'))}
               className="rounded-xl border border-line/70 bg-alt px-3 py-1.5 text-sm text-muted transition hover:text-ink"

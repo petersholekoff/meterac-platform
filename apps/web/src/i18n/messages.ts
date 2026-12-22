@@ -19,6 +19,7 @@ const bg: Dict = {
   'common.themeToggle': 'Смени темата',
   'common.themeToLight': 'Светла тема',
   'common.themeToDark': 'Тъмна тема',
+  'common.langToggle': 'Смени езика',
   'common.points': '{n} точки',
 
   'metric.t': 'Темп.',
@@ -155,6 +156,7 @@ const en: Dict = {
   'common.themeToggle': 'Toggle theme',
   'common.themeToLight': 'Light theme',
   'common.themeToDark': 'Dark theme',
+  'common.langToggle': 'Switch language',
   'common.points': '{n} points',
 
   'metric.t': 'Temp',
