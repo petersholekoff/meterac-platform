@@ -28,3 +28,6 @@ jobs:
 
       - name: Build на frontend
         run: npm run build:web
+
+      - name: Тестове
+        run: npm test

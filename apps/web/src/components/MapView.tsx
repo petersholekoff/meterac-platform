@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import type { ApiNode } from '../types';
@@ -11,11 +11,28 @@ interface Props {
 
 const BULGARIA: [number, number] = [42.7339, 25.4858];
 
+type StatusFilter = 'all' | 'active' | 'online' | 'offline';
+
+const FILTERS: { key: StatusFilter; label: string }[] = [
+  { key: 'all', label: 'Всички' },
+  { key: 'active', label: 'Активни' },
+  { key: 'online', label: 'Онлайн' },
+  { key: 'offline', label: 'Офлайн' }
+];
+
+const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
+  if (filter === 'all') return true;
+  if (filter === 'active') return n.active === 1;
+  if (filter === 'online') return n.active !== 1 && n.online === 1;
+  return n.active !== 1 && n.online !== 1;
+};
+
 export function MapView({ nodes, onSelect }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelect);
+  const [filter, setFilter] = useState<StatusFilter>('all');
   onSelectRef.current = onSelect;
 
   useEffect(() => {
@@ -43,6 +60,7 @@ export function MapView({ nodes, onSelect }: Props) {
     l.clearLayers();
     for (const n of nodes) {
       if (n.lat == null || n.lon == null) continue;
+      if (!matchesFilter(n, filter)) continue;
       const color = n.active === 1 ? '#34D399' : n.online === 1 ? '#FACC15' : '#6B7280';
       const marker = L.circleMarker([n.lat, n.lon], {
         radius: 6,
@@ -70,7 +88,7 @@ export function MapView({ nodes, onSelect }: Props) {
       });
       marker.addTo(l);
     }
-  }, [nodes]);
+  }, [nodes, filter]);
 
   return (
     <div className="relative">
@@ -78,6 +96,22 @@ export function MapView({ nodes, onSelect }: Props) {
         ref={el}
         className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
       />
+      <div className="absolute right-3 top-3 z-[500] flex flex-wrap gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
+        {FILTERS.map((f) => {
+          const count = nodes.filter((n) => matchesFilter(n, f.key)).length;
+          return (
+            <button
+              key={f.key}
+              onClick={() => setFilter(f.key)}
+              className={`rounded-md px-2 py-1 font-semibold transition ${
+                filter === f.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
+              }`}
+            >
+              {f.label} {count}
+            </button>
+          );
+        })}
+      </div>
       <div className="pointer-events-none absolute bottom-4 left-4 z-[500] flex gap-3 rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
         <span className="flex items-center gap-1.5">
           <i className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" /> активна

@@ -154,11 +154,23 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
       <div className="rounded-2xl border border-line/50 bg-card p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-semibold">Графика</h3>
-          <span className="text-xs text-subtle">
-            {series
-              ? `${series.points.length} точки · ${series.resolution === 'raw' ? '5-мин данни' : 'дневни агрегати'}`
-              : ''}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs text-subtle">
+              {series
+                ? `${series.points.length} точки · ${series.resolution === 'raw' ? '5-мин данни' : 'дневни агрегати'}`
+                : ''}
+            </span>
+            <button
+              onClick={() =>
+                series && exportCsv(id, metric, range, series.points)
+              }
+              disabled={!series?.points.length}
+              className="rounded-lg border border-line/70 bg-alt px-2 py-1 text-[11px] font-semibold text-muted transition hover:text-ink disabled:opacity-40"
+              title="Изтегли данните като CSV"
+            >
+              CSV
+            </button>
+          </div>
         </div>
 
         <div className="mt-3 flex flex-wrap gap-2">
@@ -300,6 +312,23 @@ function Mini({ label, value }: { label: string; value: string }) {
       <p className="text-sm font-bold text-ink">{value}</p>
     </div>
   );
+}
+
+function exportCsv(
+  nodeId: string,
+  metric: string,
+  range: string,
+  points: [number, number][]
+) {
+  const lines = ['time_iso,value'];
+  for (const [t, v] of points) lines.push(`${new Date(t).toISOString()},${v}`);
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${nodeId}_${metric}_${range}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
 function Chip({

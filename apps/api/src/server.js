@@ -3,6 +3,7 @@ import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { openDb, defaultDbPath } from '@meterac/core';
+import { openapi, renderDocs } from './openapi.js';
 
 const db = openDb(process.env.METERAC_DB || defaultDbPath);
 const app = Fastify({ logger: { level: 'warn' } });
@@ -138,6 +139,12 @@ app.get('/api/nodes/:id', async (req, reply) => {
   };
 });
 
+app.get('/api/openapi.json', async () => openapi);
+
+app.get('/api/docs', async (_req, reply) =>
+  reply.type('text/html; charset=utf-8').send(renderDocs(openapi))
+);
+
 app.get('/api/nodes/:id/quality', async (req) => {
   const id = req.params.id;
   const to = Number(req.query.to) || Date.now();
@@ -222,4 +229,6 @@ if (fs.existsSync(webDist)) {
   app.setNotFoundHandler((_req, reply) => reply.sendFile('index.html'));
 }
 
-await app.listen({ port: Number(process.env.PORT) || 8787, host: process.env.HOST || '0.0.0.0' });
+const port = process.env.PORT ? Number(process.env.PORT) : 8787;
+const address = await app.listen({ port, host: process.env.HOST || '0.0.0.0' });
+console.log(`API listening on ${address}`);
