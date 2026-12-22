@@ -25,12 +25,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ------------------------------------------------------------------ statements
 
 const upsertNodeCurrent = db.prepare(`
-  INSERT INTO nodes (id, name, online, status_text, altitude, updated_at)
-  VALUES (@id, @name, @online, @status, @altitude, @now)
+  INSERT INTO nodes (id, name, online, status_text, uptime30, altitude, updated_at)
+  VALUES (@id, @name, @online, @status, @uptime30, @altitude, @now)
   ON CONFLICT(id) DO UPDATE SET
     name = excluded.name,
     online = excluded.online,
     status_text = excluded.status_text,
+    uptime30 = COALESCE(excluded.uptime30, nodes.uptime30),
     altitude = COALESCE(excluded.altitude, nodes.altitude),
     updated_at = excluded.updated_at
 `);
@@ -108,6 +109,7 @@ async function jobCurrent() {
         name: n.name,
         online: n.online ? 1 : 0,
         status: n.statusText,
+        uptime30: n.uptime30,
         altitude: n.altitude,
         now
       });

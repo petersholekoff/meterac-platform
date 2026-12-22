@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS nodes (
   altitude REAL,
   online INTEGER NOT NULL DEFAULT 0,
   status_text TEXT,
+  uptime30 REAL,
   sensors TEXT,
   updated_at INTEGER
 );

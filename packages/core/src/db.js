@@ -14,5 +14,12 @@ export function openDb(file = process.env.METERAC_DB || defaultDbPath) {
   db.pragma('busy_timeout = 15000');
   db.pragma('foreign_keys = ON');
   db.exec(fs.readFileSync(new URL('../schema.sql', import.meta.url), 'utf8'));
+
+  // Леки миграции за вече създадени бази.
+  const nodeCols = db.prepare('PRAGMA table_info(nodes)').all().map((c) => c.name);
+  if (!nodeCols.includes('uptime30')) {
+    db.exec('ALTER TABLE nodes ADD COLUMN uptime30 REAL');
+  }
+
   return db;
 }

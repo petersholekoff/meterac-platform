@@ -20,3 +20,14 @@ export function fmtDateTime(ms: number | null | undefined): string {
     minute: '2-digit'
   });
 }
+
+export const pct = (v: number | null | undefined): string =>
+  v == null ? '—' : `${(v * 100).toFixed(1)}%`;
+
+export function fmtDuration(ms: number | null | undefined): string {
+  if (!ms) return '—';
+  const hours = ms / 3600_000;
+  if (hours < 1) return `${Math.round(ms / 60_000)} мин`;
+  if (hours < 48) return `${hours.toFixed(1)} ч`;
+  return `${(hours / 24).toFixed(1)} дни`;
+}

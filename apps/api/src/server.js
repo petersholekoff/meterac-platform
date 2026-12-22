@@ -8,7 +8,7 @@ const db = openDb(process.env.METERAC_DB || defaultDbPath);
 const app = Fastify({ logger: { level: 'warn' } });
 
 const NODE_SELECT = `
-  SELECT n.id, n.name, n.location, n.lat, n.lon, n.altitude, n.online,
+  SELECT n.id, n.name, n.location, n.lat, n.lon, n.altitude, n.online, n.uptime30,
          n.status_text, n.sensors, n.updated_at,
          r.ts AS last_ts, r.t, r.dew, r.p_raw, r.p_sea, r.rh, r.pm25, r.pm10, r.cpm
   FROM nodes n
@@ -44,6 +44,28 @@ const withFreshness = (row) => ({
   ...row,
   active: row.last_ts != null && Date.now() - row.last_ts <= FRESH_WINDOW_MS ? 1 : 0
 });
+
+const qualityCountStmt = db.prepare(`
+  SELECT COUNT(*) AS n, MIN(ts) AS first, MAX(ts) AS last
+  FROM readings WHERE node_id = ? AND ts BETWEEN ? AND ?
+`);
+const qualityGapsStmt = db.prepare(`
+  WITH x AS (
+    SELECT ts, LAG(ts) OVER (ORDER BY ts) AS prev
+    FROM readings WHERE node_id = ? AND ts BETWEEN ? AND ?
+  ),
+  g AS (
+    SELECT prev AS start, ts - prev AS gap
+    FROM x WHERE prev IS NOT NULL AND ts - prev > 1200000
+  )
+  SELECT COUNT(*) AS n, MAX(gap) AS longest,
+         (SELECT start FROM g ORDER BY gap DESC LIMIT 1) AS gapStart
+  FROM g
+`);
+const dailyQualityStmt = db.prepare(`
+  SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last
+  FROM daily WHERE node_id = ? AND date BETWEEN ? AND ?
+`);
 
 const READINGS_COLS = {
   t: 't',
@@ -116,6 +138,46 @@ app.get('/api/nodes/:id', async (req, reply) => {
   };
 });
 
+app.get('/api/nodes/:id/quality', async (req) => {
+  const id = req.params.id;
+  const to = Number(req.query.to) || Date.now();
+  const from = Number(req.query.from) || to - 30 * 24 * 3600_000;
+
+  const raw = qualityCountStmt.get(id, from, to);
+  const gaps = qualityGapsStmt.get(id, from, to);
+  const fromDate = new Date(from).toISOString().slice(0, 10);
+  const toDate = new Date(to).toISOString().slice(0, 10);
+  const daily = dailyQualityStmt.get(id, fromDate, toDate);
+
+  const expectedRaw = Math.max(1, Math.floor((to - from) / 300_000) + 1);
+  const expectedDaily = Math.max(1, Math.round((to - from) / 86_400_000));
+
+  return {
+    nodeId: id,
+    from,
+    to,
+    raw: {
+      points: raw.n,
+      expected: expectedRaw,
+      coverage: raw.n / expectedRaw,
+      first: raw.first,
+      last: raw.last
+    },
+    daily: {
+      points: daily.n,
+      expected: expectedDaily,
+      coverage: daily.n / expectedDaily,
+      first: daily.first,
+      last: daily.last
+    },
+    gaps: {
+      count: gaps.n,
+      longestMs: gaps.longest ?? 0,
+      gapStart: gaps.gapStart ?? null
+    }
+  };
+});
+
 app.get('/api/nodes/:id/series', async (req, reply) => {
   const id = req.params.id;
   const metric = String(req.query.metric ?? 't');
@@ -154,11 +216,10 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
 
 const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
 if (fs.existsSync(webDist)) {
+  // Всичко под /api, което не съществува, връща JSON 404 (преди SPA fallback-а).
+  app.all('/api/*', async (_req, reply) => reply.code(404).send({ error: 'not found' }));
   await app.register(fastifyStatic, { root: webDist });
-  app.setNotFoundHandler((req, reply) => {
-    if (req.raw.url?.startsWith('/api/')) return reply.code(404).send({ error: 'not found' });
-    return reply.sendFile('index.html');
-  });
+  app.setNotFoundHandler((_req, reply) => reply.sendFile('index.html'));
 }
 
 await app.listen({ port: Number(process.env.PORT) || 8787, host: process.env.HOST || '0.0.0.0' });

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { NodeDetail, SeriesResponse } from '../types';
-import { fetchNode, fetchSeries } from '../api';
+import type { NodeDetail, Quality, SeriesResponse } from '../types';
+import { fetchNode, fetchQuality, fetchSeries } from '../api';
 import { METRICS, RANGES, type RangeKey } from '../metrics';
-import { fmt0, fmt1, fmtDateTime } from '../format';
+import { fmt0, fmt1, fmtDateTime, fmtDuration, pct } from '../format';
 import { AQI_LEVELS, pm10Level, pm25Level } from '../aqi';
 import { LineChart } from './LineChart';
 
@@ -18,6 +18,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
   const [metric, setMetric] = useState('t');
   const [range, setRange] = useState<RangeKey>('24H');
   const [series, setSeries] = useState<SeriesResponse | null>(null);
+  const [quality, setQuality] = useState<Quality | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +73,21 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
       cancelled = true;
     };
   }, [id, metric, range]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const rangeDef = RANGES.find((r) => r.key === range)!;
+    const to = Date.now();
+    setQuality(null);
+    fetchQuality(id, to - rangeDef.ms, to)
+      .then((q) => {
+        if (!cancelled) setQuality(q);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [id, range]);
 
   const metricDef = METRICS.find((m) => m.key === metric)!;
   const isShortRange = range === '6H' || range === '24H' || range === '7D';
@@ -188,6 +204,41 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
         </p>
       </div>
 
+      <div className="rounded-2xl border border-line/50 bg-card p-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-muted">Качество на данните · {range}</p>
+          {quality && (
+            <span
+              className={`text-xs font-bold ${
+                quality.raw.coverage >= 0.9 ? 'text-emerald-500' : 'text-amber-500'
+              }`}
+            >
+              {pct(quality.raw.coverage)} покритие
+            </span>
+          )}
+        </div>
+        {quality ? (
+          <>
+            <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <Mini
+                label="Uptime 30d"
+                value={node?.uptime30 != null ? `${fmt0(node.uptime30)}%` : '—'}
+              />
+              <Mini label="Липсващи интервали" value={String(quality.gaps.count)} />
+              <Mini label="Най-дълга дупка" value={fmtDuration(quality.gaps.longestMs)} />
+              <Mini label="Дневни записи" value={String(quality.daily.points)} />
+            </div>
+            {quality.raw.coverage < 0.9 && (
+              <p className="mt-2 text-xs text-amber-500">
+                Липсват данни в периода — покритието е под 90%.
+              </p>
+            )}
+          </>
+        ) : (
+          <p className="mt-2 text-xs text-subtle">Изчисляване…</p>
+        )}
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-line/50 bg-card p-4">
           <p className="text-xs text-muted">Дневни данни</p>
@@ -238,6 +289,15 @@ function Tile({
       <p className="text-sm font-bold" style={{ color }}>
         {value}
       </p>
+    </div>
+  );
+}
+
+function Mini({ label, value }: { label: string; value: string }) {
+  return (
+    <div>
+      <p className="text-[11px] text-muted">{label}</p>
+      <p className="text-sm font-bold text-ink">{value}</p>
     </div>
   );
 }

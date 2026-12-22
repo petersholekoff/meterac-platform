@@ -1,4 +1,4 @@
-import type { ApiNode, CameraInfo, NodeDetail, SeriesResponse, Summary } from './types';
+import type { ApiNode, CameraInfo, NodeDetail, Quality, SeriesResponse, Summary } from './types';
 
 async function apiGet<T>(path: string): Promise<T> {
   const res = await fetch('/api' + path);
@@ -11,6 +11,9 @@ export const fetchNodes = () => apiGet<ApiNode[]>('/nodes');
 export const fetchCameras = () => apiGet<CameraInfo[]>('/cameras');
 
 export const fetchSummary = () => apiGet<Summary>('/summary');
+
+export const fetchQuality = (id: string, from: number, to: number) =>
+  apiGet<Quality>(`/nodes/${id}/quality?from=${from}&to=${to}`);
 
 export const fetchNode = (id: string) => apiGet<NodeDetail>(`/nodes/${id}`);
 

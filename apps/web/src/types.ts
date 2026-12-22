@@ -6,6 +6,7 @@ export interface ApiNode {
   lon: number | null;
   altitude: number | null;
   online: number;
+  uptime30: number | null;
   status_text: string | null;
   sensors: string | null;
   updated_at: number | null;
@@ -60,4 +61,21 @@ export interface Summary {
   online: number;
   active: number;
   lastRun: { kind: string; status: string; finished_at: number | null } | null;
+}
+
+export interface QualityStats {
+  points: number;
+  expected: number;
+  coverage: number;
+  first: number | string | null;
+  last: number | string | null;
+}
+
+export interface Quality {
+  nodeId: string;
+  from: number;
+  to: number;
+  raw: QualityStats;
+  daily: QualityStats;
+  gaps: { count: number; longestMs: number; gapStart: number | null };
 }
