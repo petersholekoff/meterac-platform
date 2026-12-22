@@ -7,13 +7,16 @@ import { CameraList } from './components/CameraList';
 import { MapView } from './components/MapView';
 import { AboutPage } from './components/AboutPage';
 import { ComparePage } from './components/ComparePage';
+import { MobileNav } from './components/MobileNav';
 import { goBack, navigate, useRoute } from './router';
+import { useI18n } from './i18n';
 
 const FAV_KEY = 'meterac-favorites';
 const THEME_KEY = 'meterac-theme';
 
 export default function App() {
   const route = useRoute();
+  const { t, lang, setLang } = useI18n();
   const [nodes, setNodes] = useState<ApiNode[]>([]);
   const [cameras, setCameras] = useState<CameraInfo[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -25,6 +28,7 @@ export default function App() {
     document.documentElement.classList.toggle('light', theme === 'light');
     localStorage.setItem(THEME_KEY, theme);
   }, [theme]);
+
   const [favorites, setFavorites] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(FAV_KEY);
@@ -75,6 +79,18 @@ export default function App() {
   const toggleFavorite = (id: string) =>
     setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));
 
+  const tabs = [
+    { page: 'home', label: t('nav.stations'), path: '/' },
+    { page: 'compare', label: t('nav.compare'), path: '/compare' },
+    { page: 'map', label: t('nav.map'), path: '/map' },
+    {
+      page: 'cameras',
+      label: t('nav.cameras') + (cameras.length ? ` (${cameras.length})` : ''),
+      path: '/cameras'
+    },
+    { page: 'about', label: t('nav.about'), path: '/about' }
+  ] as const;
+
   return (
     <div className="min-h-screen bg-bg text-ink">
       <header className="sticky top-0 z-10 border-b border-line/50 bg-bg/80 backdrop-blur">
@@ -82,9 +98,9 @@ export default function App() {
           <button
             onClick={() => navigate('/')}
             className="flex items-center gap-3 text-left transition hover:opacity-80"
-            aria-label="Начало"
+            aria-label={t('nav.home')}
           >
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-magenta to-purple text-sm font-black">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-magenta to-purple text-sm font-black text-white">
               M
             </div>
             <p className="text-sm font-bold leading-tight">
@@ -95,22 +111,38 @@ export default function App() {
             href="https://meter.ac"
             target="_blank"
             rel="noreferrer"
-            className="text-[11px] text-subtle transition hover:text-magenta"
+            className="hidden text-[11px] text-subtle transition hover:text-magenta sm:inline"
           >
             meter.ac ↗
           </a>
-          <button
-            onClick={() => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))}
-            className="ml-auto rounded-xl border border-line/70 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
-            aria-label="Смени темата"
-            title={theme === 'dark' ? 'Светла тема' : 'Тъмна тема'}
-          >
-            {theme === 'dark' ? '☀' : '☾'}
-          </button>
+
+          <div className="ml-auto flex items-center gap-2">
+            <div className="flex rounded-xl border border-line/70 bg-alt p-0.5 text-[11px] font-bold">
+              {(['bg', 'en'] as const).map((l) => (
+                <button
+                  key={l}
+                  onClick={() => setLang(l)}
+                  className={`rounded-lg px-2 py-1.5 uppercase transition ${
+                    lang === l ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {l}
+                </button>
+              ))}
+            </div>
+            <button
+              onClick={() => setTheme((th) => (th === 'dark' ? 'light' : 'dark'))}
+              className="rounded-xl border border-line/70 bg-alt px-3 py-1.5 text-sm text-muted transition hover:text-ink"
+              aria-label={t('common.themeToggle')}
+              title={theme === 'dark' ? t('common.themeToLight') : t('common.themeToDark')}
+            >
+              {theme === 'dark' ? '☀' : '☾'}
+            </button>
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5">
+      <main className="mx-auto max-w-6xl px-4 py-5 pb-24 sm:pb-5">
         {route.page === 'node' ? (
           <StationDetail
             id={route.id}
@@ -120,22 +152,16 @@ export default function App() {
           />
         ) : (
           <>
-            <div className="mb-5 inline-flex flex-wrap rounded-xl border border-line/70 bg-alt p-1">
-              <SegButton active={route.page === 'home'} onClick={() => navigate('/')}>
-                Станции
-              </SegButton>
-              <SegButton active={route.page === 'compare'} onClick={() => navigate('/compare')}>
-                Сравнение
-              </SegButton>
-              <SegButton active={route.page === 'cameras'} onClick={() => navigate('/cameras')}>
-                Камери{cameras.length ? ` (${cameras.length})` : ''}
-              </SegButton>
-              <SegButton active={route.page === 'map'} onClick={() => navigate('/map')}>
-                Карта
-              </SegButton>
-              <SegButton active={route.page === 'about'} onClick={() => navigate('/about')}>
-                За meter.ac
-              </SegButton>
+            <div className="mb-5 hidden flex-wrap rounded-xl border border-line/70 bg-alt p-1 sm:inline-flex">
+              {tabs.map((tab) => (
+                <SegButton
+                  key={tab.page}
+                  active={route.page === tab.page}
+                  onClick={() => navigate(tab.path)}
+                >
+                  {tab.label}
+                </SegButton>
+              ))}
             </div>
 
             {route.page === 'home' ? (
@@ -158,6 +184,8 @@ export default function App() {
           </>
         )}
       </main>
+
+      {route.page !== 'node' && <MobileNav />}
     </div>
   );
 }

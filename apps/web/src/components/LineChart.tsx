@@ -12,9 +12,10 @@ interface Props {
   unit: string;
   decimals: number;
   showLegend?: boolean;
+  locale?: string;
 }
 
-export function LineChart({ series, unit, decimals, showLegend = false }: Props) {
+export function LineChart({ series, unit, decimals, showLegend = false, locale = 'bg-BG' }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const chart = useRef<echarts.ECharts | null>(null);
 
@@ -53,7 +54,7 @@ export function LineChart({ series, unit, decimals, showLegend = false }: Props)
           formatter: (params: unknown) => {
             const arr = params as { seriesName: string; value: [number, number] }[];
             if (!Array.isArray(arr) || !arr.length) return '';
-            const date = new Date(arr[0].value[0]).toLocaleString('bg-BG', {
+            const date = new Date(arr[0].value[0]).toLocaleString(locale, {
               day: '2-digit',
               month: '2-digit',
               hour: '2-digit',
@@ -98,7 +99,7 @@ export function LineChart({ series, unit, decimals, showLegend = false }: Props)
       },
       true
     );
-  }, [series, unit, decimals, showLegend]);
+  }, [series, unit, decimals, showLegend, locale]);
 
   return <div ref={el} className="h-[340px] w-full" />;
 }

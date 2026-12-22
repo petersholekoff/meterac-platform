@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ApiNode } from '../types';
 import { fmt0, fmt1, fmtDateTime } from '../format';
 import { pm25Level } from '../aqi';
+import { useI18n } from '../i18n';
 
 interface Props {
   nodes: ApiNode[];
@@ -12,6 +13,7 @@ interface Props {
 }
 
 export function StationList({ nodes, favorites, error, onToggleFavorite, onSelect }: Props) {
+  const { t, locale } = useI18n();
   const [query, setQuery] = useState('');
   const [freshOnly, setFreshOnly] = useState(true);
 
@@ -37,16 +39,20 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-3 gap-3">
-        <SummaryCard label="Станции" value={String(nodes.length)} />
-        <SummaryCard label="Активни (1ч)" value={String(active)} color="text-emerald-400" />
-        <SummaryCard label="Обновено" value={fmtDateTime(lastUpdate || null)} small />
+        <SummaryCard label={t('list.stations')} value={String(nodes.length)} />
+        <SummaryCard label={t('list.active')} value={String(active)} color="text-emerald-400" />
+        <SummaryCard
+          label={t('list.updated')}
+          value={fmtDateTime(lastUpdate || null, locale)}
+          small
+        />
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Търсене по име, ID или локация…"
+          placeholder={t('list.search')}
           className="w-full rounded-xl border border-line/70 bg-alt px-4 py-2.5 text-sm text-ink placeholder-subtle outline-none transition focus:border-magenta/60"
         />
         <button
@@ -57,7 +63,7 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
               : 'border-line/70 bg-alt text-muted hover:text-ink'
           }`}
         >
-          Само активни (1ч)
+          {t('list.activeOnly')}
         </button>
       </div>
 
@@ -68,7 +74,7 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
       )}
 
       {filtered.length === 0 ? (
-        <p className="py-16 text-center text-sm text-subtle">Няма намерени станции.</p>
+        <p className="py-16 text-center text-sm text-subtle">{t('list.empty')}</p>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((n) => (
@@ -118,6 +124,7 @@ function StationCard({
   onSelect: () => void;
   onStar: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div
       onClick={onSelect}
@@ -146,7 +153,7 @@ function StationCard({
           className={`text-lg leading-none transition ${
             favorite ? 'text-yellow-400' : 'text-subtle hover:text-ink'
           }`}
-          aria-label="Любима"
+          aria-label={favorite ? t('common.favoriteRemove') : t('common.favoriteAdd')}
         >
           {favorite ? '★' : '☆'}
         </button>
@@ -155,7 +162,12 @@ function StationCard({
       <div className="mt-4 grid grid-cols-4 gap-2 text-center">
         <Value label="T" value={fmt1(node.t)} unit="°C" />
         <Value label="RH" value={fmt0(node.rh)} unit="%" />
-        <Value label="PM2.5" value={fmt0(node.pm25)} unit="µg" color={pm25Level(node.pm25)?.color} />
+        <Value
+          label="PM2.5"
+          value={fmt0(node.pm25)}
+          unit="µg"
+          color={pm25Level(node.pm25)?.color}
+        />
         <Value label="CPM" value={fmt0(node.cpm)} unit="" />
       </div>
     </div>
@@ -176,7 +188,10 @@ function Value({
   return (
     <div className="rounded-lg bg-alt px-1 py-1.5">
       <p className="text-[10px] uppercase tracking-wide text-subtle">{label}</p>
-      <p className={`text-xs font-bold ${color ? '' : 'text-ink'}`} style={color ? { color } : undefined}>
+      <p
+        className={`text-xs font-bold ${color ? '' : 'text-ink'}`}
+        style={color ? { color } : undefined}
+      >
         {value}
         {unit && <span className="ml-0.5 text-[10px] font-normal text-muted">{unit}</span>}
       </p>

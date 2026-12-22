@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { Summary } from '../types';
 import { fetchSummary } from '../api';
+import { useI18n } from '../i18n';
 
 export function AboutPage() {
+  const { t } = useI18n();
   const [summary, setSummary] = useState<Summary | null>(null);
 
   useEffect(() => {
@@ -20,74 +22,64 @@ export function AboutPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-line/50 bg-card p-6">
-        <h1 className="text-2xl font-bold">
-          За <span className="text-magenta">METER.AC</span>
-        </h1>
-        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">
-          METER.AC е отворена, многослойна мрежа за непрекъснат мониторинг на атмосферата,
-          климата и околната среда в България. Измерванията са с висока времева резолюция
-          (5 минути) от равномерно разпределени наземни станции — от градове до планински
-          върхове. Данните са публични под лиценз <b className="text-ink">CC0</b> и се
-          разпространяват по принципите на FAIR данните.
-        </p>
+        <h1 className="text-2xl font-bold">{t('about.title')}</h1>
+        <p className="mt-3 max-w-3xl text-sm leading-relaxed text-muted">{t('about.intro')}</p>
         <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Stat label="Станции" value={summary ? String(summary.nodes) : '…'} />
+          <Stat label={t('about.statStations')} value={summary ? String(summary.nodes) : '…'} />
           <Stat
-            label="Активни сега"
+            label={t('about.statActive')}
             value={summary ? String(summary.active) : '…'}
             color="text-emerald-400"
           />
-          <Stat label="Записа в архива" value="90+ млн." />
-          <Stat label="Данни от" value="2018" />
+          <Stat label={t('about.statRecords')} value={t('about.statRecordsValue')} />
+          <Stat label={t('about.statSince')} value="2018" />
         </div>
       </section>
 
       <section className="rounded-2xl border border-line/50 bg-card p-6">
-        <h2 className="text-lg font-bold">Екип</h2>
-        <p className="mt-1 text-xs text-muted">
-          Хората, които стоят зад METER.AC (по публикации и официалните страници на мрежата).
-        </p>
+        <h2 className="text-lg font-bold">{t('about.team')}</h2>
+        <p className="mt-1 text-xs text-muted">{t('about.teamNote')}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <Person
             name="д-р Атанас Терзийски"
-            role="Контакт за информация · C.lab, Пловдивски университет"
-            bio="Гл. ас. д-р в Химическия факултет (аналитична и компютърна химия), доктор по атмосферна химия от University of Duisburg-Essen. Участва в създаването и изграждането на METER.AC; съосновател и CEO на Nature Tech Ltd."
+            role={t('about.p1.role')}
+            bio={t('about.p1.bio')}
             href="https://atanas.uni-plovdiv.net/"
-            linkLabel="Профил"
+            linkLabel={t('about.p1.link')}
           />
-          <Person
-            name="инж. Стоян Тенев"
-            role="Контакт за информация · Пловдивски университет"
-            bio="Хардуер и firmware на станциите в мрежата — по данни от публикациите на екипа, в които е съавтор."
-          />
-          <Person
-            name="Ведрин Желязков"
-            role="Ideaconsult Ltd. / IDEAconsult"
-            bio="Софтуер и бази данни в инфраструктурата на METER.AC; съавтор в основните публикации за мрежата."
-          />
-          <Person
-            name="проф. Николай Кочев"
-            role="Химически факултет, Пловдивски университет"
-            bio="Съавтор и corresponding автор на статията за METER.AC в сп. Data (2020)."
-          />
+          <Person name="инж. Стоян Тенев" role={t('about.p2.role')} bio={t('about.p2.bio')} />
+          <Person name="Ведрин Желязков" role={t('about.p3.role')} bio={t('about.p3.bio')} />
+          <Person name="проф. Николай Кочев" role={t('about.p4.role')} bio={t('about.p4.bio')} />
         </div>
       </section>
 
       <section className="rounded-2xl border border-line/50 bg-card p-6">
-        <h2 className="text-lg font-bold">Институции</h2>
-        <p className="mt-1 text-xs text-muted">METER.AC се разработва и поддържа съвместно от:</p>
+        <h2 className="text-lg font-bold">{t('about.institutions')}</h2>
+        <p className="mt-1 text-xs text-muted">{t('about.institutionsNote')}</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <Org name="C.lab" note="Пловдивски университет, Химически факултет" href="https://cart.uni-plovdiv.net/" />
-          <Org name="MJ Investment Group Ltd." note="Емджи Инвестмънт Груп ООД" />
-          <Org name="БЕО Мусала" note="ИЯИЯЕ, Българска академия на науките" href="http://beo-db.inrne.bas.bg/" />
-          <Org name="НИГГГ" note="Национален институт по геофизика, геодезия и география, БАН" href="http://www.niggg.bas.bg/en/" />
-          <Org name="Институт по астрономия и НАО" note="Българска академия на науките" href="http://www.astro.bas.bg/index.php" />
-          <Org name="Nature Tech Ltd." note="Spin-off на C.lab" href="https://naturetech.bg/" />
+          <Org
+            name="C.lab"
+            note={t('about.o1.note')}
+            href="https://cart.uni-plovdiv.net/"
+          />
+          <Org name="MJ Investment Group Ltd." note={t('about.o2.note')} />
+          <Org
+            name="БЕО Мусала"
+            note={t('about.o3.note')}
+            href="http://beo-db.inrne.bas.bg/"
+          />
+          <Org name="НИГГГ" note={t('about.o4.note')} href="http://www.niggg.bas.bg/en/" />
+          <Org
+            name="Институт по астрономия и НАО"
+            note={t('about.o5.note')}
+            href="http://www.astro.bas.bg/index.php"
+          />
+          <Org name="Nature Tech Ltd." note={t('about.o6.note')} href="https://naturetech.bg/" />
         </div>
       </section>
 
       <section className="rounded-2xl border border-line/50 bg-card p-6">
-        <h2 className="text-lg font-bold">Публикации</h2>
+        <h2 className="text-lg font-bold">{t('about.publications')}</h2>
         <div className="mt-4 space-y-3">
           <Publication
             title="METER.AC: Live Open Access Atmospheric Monitoring Data for Bulgaria with High Spatiotemporal Resolution"
@@ -96,7 +88,7 @@ export function AboutPage() {
           />
           <Publication
             title="Multilayer Open Network for Environmental and Climate Monitoring – METER.AC"
-            meta="Българско списание по метеорология и хидрология, 29/1, 2025"
+            meta={t('about.pub2.meta')}
             href="https://meteorology.meteo.bg/global-change/files/2025/BJMH_2025_V29_N1/BJMH_29_1_2.pdf"
           />
           <Publication
@@ -123,18 +115,15 @@ export function AboutPage() {
       </section>
 
       <section className="rounded-2xl border border-line/50 bg-card p-6">
-        <h2 className="text-lg font-bold">Нашата платформа</h2>
+        <h2 className="text-lg font-bold">{t('about.platform')}</h2>
         <p className="mt-2 max-w-3xl text-sm leading-relaxed text-muted">
-          <b className="text-ink">MeterAC Platform</b> е независим локален архив и
-          интерфейс върху публичните данни на METER.AC. Тъй като meter.ac не предоставя
-          API и филтри по период, платформата систематично изтегля данните, съхранява ги в
-          собствена база и предлага бързо търсене, графики, карта и камери.
+          {t('about.platformIntro')}
         </p>
         <ul className="mt-3 space-y-1.5 text-sm text-muted">
-          <li>• Пълен архив: 90+ млн. 5-минутни записа от всички станции + дневни агрегати от 2018</li>
-          <li>• Графики по метрика и период (6H → 10Y), карта и видео камери</li>
-          <li>• REST API (JSON) за всички данни</li>
-          <li>• Стек: SQLite, Node.js ingest worker, Fastify, React + Tailwind + ECharts + Leaflet</li>
+          <li>• {t('about.platformLi1')}</li>
+          <li>• {t('about.platformLi2')}</li>
+          <li>• {t('about.platformLi3')}</li>
+          <li>• {t('about.platformLi4')}</li>
         </ul>
         <div className="mt-4 flex flex-wrap gap-2">
           <a
@@ -146,17 +135,17 @@ export function AboutPage() {
             GitHub ↗
           </a>
           <span className="rounded-full border border-line/70 bg-alt px-3 py-1.5 text-xs text-subtle">
-            Лиценз: PolyForm Noncommercial 1.0.0
+            {t('about.license')}
           </span>
         </div>
       </section>
 
       <section className="rounded-2xl border border-line/50 bg-card p-6">
-        <h2 className="text-lg font-bold">Връзки</h2>
+        <h2 className="text-lg font-bold">{t('about.links')}</h2>
         <div className="mt-4 flex flex-wrap gap-2">
           <LinkPill href="https://meter.ac" label="meter.ac" />
-          <LinkPill href="https://blogs.uni-plovdiv.net/atmos/about" label="За нас" />
-          <LinkPill href="https://meter.ac/gs/nodes/html/contacts.html" label="Контакти" />
+          <LinkPill href="https://blogs.uni-plovdiv.net/atmos/about" label={t('about.linkAbout')} />
+          <LinkPill href="https://meter.ac/gs/nodes/html/contacts.html" label={t('about.linkContacts')} />
           <LinkPill href="https://discord.gg/CBR5HjZ" label="Discord" />
           <LinkPill href="https://t.me/meter_ac" label="Telegram" />
           <LinkPill href="https://www.facebook.com/meter.ac" label="Facebook" />

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ApiNode } from '../types';
 import { fetchSeries } from '../api';
 import { METRICS, RANGES, type RangeKey } from '../metrics';
+import { useI18n } from '../i18n';
 import { LineChart, type ChartSeries } from './LineChart';
 
 const COLORS = ['#D946EF', '#8B5CF6', '#34D399', '#FB923C'];
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function ComparePage({ nodes, favorites }: Props) {
+  const { t, locale } = useI18n();
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState('');
   const [metric, setMetric] = useState('t');
@@ -90,10 +92,8 @@ export function ComparePage({ nodes, favorites }: Props) {
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border border-line/50 bg-card p-4">
-        <h2 className="font-semibold">Сравнение на станции</h2>
-        <p className="text-xs text-muted">
-          Избери до {MAX_STATIONS} станции, за да сравниш една метрика.
-        </p>
+        <h2 className="font-semibold">{t('compare.title')}</h2>
+        <p className="text-xs text-muted">{t('compare.hint', { n: MAX_STATIONS })}</p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           {selected.map((id, i) => (
@@ -109,7 +109,7 @@ export function ComparePage({ nodes, favorites }: Props) {
               <button
                 onClick={() => setSelected(selected.filter((x) => x !== id))}
                 className="rounded-full px-1.5 text-subtle hover:text-ink"
-                aria-label={`Премахни ${nameOf(id)}`}
+                aria-label={t('compare.remove', { name: nameOf(id) })}
               >
                 ✕
               </button>
@@ -122,7 +122,7 @@ export function ComparePage({ nodes, favorites }: Props) {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Добави станция (име или ID)…"
+              placeholder={t('compare.add')}
               className="w-full rounded-xl border border-line/70 bg-alt px-4 py-2 text-sm text-ink placeholder-subtle outline-none transition focus:border-magenta/60"
             />
             {matches.length > 0 && (
@@ -161,7 +161,7 @@ export function ComparePage({ nodes, favorites }: Props) {
         <div className="flex flex-wrap gap-2">
           {METRICS.map((m) => (
             <Chip key={m.key} active={m.key === metric} onClick={() => setMetric(m.key)}>
-              {m.label}
+              {t('metric.' + m.key)}
             </Chip>
           ))}
         </div>
@@ -175,18 +175,19 @@ export function ComparePage({ nodes, favorites }: Props) {
 
         <div className="mt-4">
           {selected.length === 0 ? (
-            <Center>Избери поне една станция.</Center>
+            <Center>{t('compare.pickOne')}</Center>
           ) : loading ? (
-            <Center>Зареждане…</Center>
+            <Center>{t('common.loading')}</Center>
           ) : hasData ? (
             <LineChart
               series={chartSeries}
               unit={metricDef.unit}
               decimals={metricDef.decimals}
               showLegend
+              locale={locale}
             />
           ) : (
-            <Center>Няма данни за избраните станции и период.</Center>
+            <Center>{t('compare.noDataAll')}</Center>
           )}
         </div>
 
@@ -203,9 +204,9 @@ export function ComparePage({ nodes, favorites }: Props) {
                   <span className="text-ink">{nameOf(id)}</span>
                   <span
                     className={count ? 'text-subtle' : 'text-amber-500'}
-                    title={count ? undefined : 'Станцията е офлайн или няма записи в периода'}
+                    title={count ? undefined : t('compare.noDataTitle')}
                   >
-                    {count ? `${count} точки` : 'няма данни'}
+                    {count ? t('common.points', { n: count }) : t('compare.noData')}
                   </span>
                 </span>
               );

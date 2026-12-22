@@ -4,6 +4,7 @@ import { fetchNode, fetchQuality, fetchSeries } from '../api';
 import { METRICS, RANGES, type RangeKey } from '../metrics';
 import { fmt0, fmt1, fmtDateTime, fmtDuration, pct } from '../format';
 import { AQI_LEVELS, pm10Level, pm25Level } from '../aqi';
+import { useI18n } from '../i18n';
 import { LineChart } from './LineChart';
 
 interface Props {
@@ -14,6 +15,7 @@ interface Props {
 }
 
 export function StationDetail({ id, favorite, onStar, onBack }: Props) {
+  const { t, locale } = useI18n();
   const [node, setNode] = useState<NodeDetail | null>(null);
   const [metric, setMetric] = useState('t');
   const [range, setRange] = useState<RangeKey>('24H');
@@ -91,6 +93,8 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
 
   const metricDef = METRICS.find((m) => m.key === metric)!;
   const isShortRange = range === '6H' || range === '24H' || range === '7D';
+  const pm25 = pm25Level(node?.pm25);
+  const pm10 = pm10Level(node?.pm10);
 
   return (
     <div className="space-y-5">
@@ -99,7 +103,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
           onClick={onBack}
           className="rounded-xl border border-line/70 bg-alt px-3 py-2 text-sm text-muted transition hover:text-ink"
         >
-          ← Назад
+          ← {t('common.back')}
         </button>
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-bold">{node?.name ?? id}</h2>
@@ -114,59 +118,59 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
           className={`text-2xl leading-none transition ${
             favorite ? 'text-yellow-400' : 'text-subtle hover:text-ink'
           }`}
-          aria-label="Любима"
+          aria-label={favorite ? t('common.favoriteRemove') : t('common.favoriteAdd')}
         >
           {favorite ? '★' : '☆'}
         </button>
       </div>
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Tile label="Темп." value={`${fmt1(node?.t)} °C`} color="#FF8A65" />
-        <Tile label="Оросяване" value={`${fmt1(node?.dew)} °C`} color="#FACC15" />
-        <Tile label="Налягане" value={`${fmt1(node?.p_sea)} hPa`} color="#C084FC" />
-        <Tile label="Сурово P" value={`${fmt1(node?.p_raw)} hPa`} color="#C084FC" />
-        <Tile label="Влажност" value={`${fmt0(node?.rh)} %`} color="#38BDF8" />
+        <Tile label={t('metric.t')} value={`${fmt1(node?.t)} °C`} color="#FF8A65" />
+        <Tile label={t('metric.dew')} value={`${fmt1(node?.dew)} °C`} color="#FACC15" />
+        <Tile label={t('metric.p')} value={`${fmt1(node?.p_sea)} hPa`} color="#C084FC" />
+        <Tile label={t('metric.p_raw')} value={`${fmt1(node?.p_raw)} hPa`} color="#C084FC" />
+        <Tile label={t('metric.rh')} value={`${fmt0(node?.rh)} %`} color="#38BDF8" />
         <Tile
-          label="PM2.5"
+          label={t('metric.pm25')}
           value={`${fmt0(node?.pm25)} µg/m³`}
-          color={pm25Level(node?.pm25)?.color ?? '#34D399'}
-          badge={pm25Level(node?.pm25)?.label}
+          color={pm25?.color ?? '#34D399'}
+          badge={pm25 ? t('aqi.' + pm25.key) : undefined}
         />
         <Tile
-          label="PM10"
+          label={t('metric.pm10')}
           value={`${fmt0(node?.pm10)} µg/m³`}
-          color={pm10Level(node?.pm10)?.color ?? '#FB923C'}
-          badge={pm10Level(node?.pm10)?.label}
+          color={pm10?.color ?? '#FB923C'}
+          badge={pm10 ? t('aqi.' + pm10.key) : undefined}
         />
-        <Tile label="Радиация" value={`${fmt0(node?.cpm)} CPM`} color="#A3E635" />
+        <Tile label={t('metric.cpm')} value={`${fmt0(node?.cpm)} CPM`} color="#A3E635" />
       </div>
 
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-subtle">
         <span>AQI:</span>
         {AQI_LEVELS.map((l) => (
-          <span key={l.label} className="flex items-center gap-1">
+          <span key={l.key} className="flex items-center gap-1">
             <i className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: l.color }} />
-            {l.label}
+            {t('aqi.' + l.key)}
           </span>
         ))}
       </div>
 
       <div className="rounded-2xl border border-line/50 bg-card p-4">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="font-semibold">Графика</h3>
+          <h3 className="font-semibold">{t('detail.chart')}</h3>
           <div className="flex items-center gap-2">
             <span className="text-xs text-subtle">
               {series
-                ? `${series.points.length} точки · ${series.resolution === 'raw' ? '5-мин данни' : 'дневни агрегати'}`
+                ? `${t('common.points', { n: series.points.length })} · ${
+                    series.resolution === 'raw' ? t('detail.raw5min') : t('detail.dailyAgg')
+                  }`
                 : ''}
             </span>
             <button
-              onClick={() =>
-                series && exportCsv(id, metric, range, series.points)
-              }
+              onClick={() => series && exportCsv(id, metric, range, series.points)}
               disabled={!series?.points.length}
               className="rounded-lg border border-line/70 bg-alt px-2 py-1 text-[11px] font-semibold text-muted transition hover:text-ink disabled:opacity-40"
-              title="Изтегли данните като CSV"
+              title={t('detail.csvTitle')}
             >
               CSV
             </button>
@@ -176,7 +180,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
         <div className="mt-3 flex flex-wrap gap-2">
           {METRICS.map((m) => (
             <Chip key={m.key} active={m.key === metric} onClick={() => setMetric(m.key)}>
-              {m.label}
+              {t('metric.' + m.key)}
             </Chip>
           ))}
         </div>
@@ -191,7 +195,7 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
 
         <div className="mt-4">
           {loading ? (
-            <Center>Зареждане…</Center>
+            <Center>{t('common.loading')}</Center>
           ) : error ? (
             <Center>
               <span className="text-red-300">{error}</span>
@@ -199,33 +203,32 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
           ) : series && series.points.length > 0 ? (
             <LineChart
               series={[
-                { name: metricDef.label, color: metricDef.color, points: series.points }
+                { name: t('metric.' + metric), color: metricDef.color, points: series.points }
               ]}
               unit={metricDef.unit}
               decimals={metricDef.decimals}
+              locale={locale}
             />
           ) : (
-            <Center>Няма данни за периода.</Center>
+            <Center>{t('common.noData')}</Center>
           )}
         </div>
 
         <p className="mt-2 text-xs text-subtle">
-          {isShortRange
-            ? 'За кратки периоди се ползват 5-минутните raw данни, ако станцията има изтеглен архив; иначе дневни агрегати.'
-            : 'За дълги периоди се ползват дневните агрегати.'}
+          {isShortRange ? t('detail.shortRangeNote') : t('detail.longRangeNote')}
         </p>
       </div>
 
       <div className="rounded-2xl border border-line/50 bg-card p-4">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs text-muted">Качество на данните · {range}</p>
+          <p className="text-xs text-muted">{t('detail.quality', { range })}</p>
           {quality && (
             <span
               className={`text-xs font-bold ${
                 quality.raw.coverage >= 0.9 ? 'text-emerald-500' : 'text-amber-500'
               }`}
             >
-              {pct(quality.raw.coverage)} покритие
+              {t('detail.coverage', { p: pct(quality.raw.coverage) })}
             </span>
           )}
         </div>
@@ -233,43 +236,43 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
           <>
             <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
               <Mini
-                label="Uptime 30d"
+                label={t('detail.uptime30')}
                 value={node?.uptime30 != null ? `${fmt0(node.uptime30)}%` : '—'}
               />
-              <Mini label="Липсващи интервали" value={String(quality.gaps.count)} />
-              <Mini label="Най-дълга дупка" value={fmtDuration(quality.gaps.longestMs)} />
-              <Mini label="Дневни записи" value={String(quality.daily.points)} />
+              <Mini label={t('detail.gaps')} value={String(quality.gaps.count)} />
+              <Mini label={t('detail.longestGap')} value={fmtDuration(quality.gaps.longestMs)} />
+              <Mini label={t('detail.dailyRecords')} value={String(quality.daily.points)} />
             </div>
             {quality.raw.coverage < 0.9 && (
-              <p className="mt-2 text-xs text-amber-500">
-                Липсват данни в периода — покритието е под 90%.
-              </p>
+              <p className="mt-2 text-xs text-amber-500">{t('detail.missingWarning')}</p>
             )}
           </>
         ) : (
-          <p className="mt-2 text-xs text-subtle">Изчисляване…</p>
+          <p className="mt-2 text-xs text-subtle">{t('detail.calculating')}</p>
         )}
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-2xl border border-line/50 bg-card p-4">
-          <p className="text-xs text-muted">Дневни данни</p>
-          <p className="mt-1 font-semibold">{node?.daily.n ?? 0} дни</p>
+          <p className="text-xs text-muted">{t('detail.dailyData')}</p>
+          <p className="mt-1 font-semibold">
+            {t('detail.days', { n: node?.daily.n ?? 0 })}
+          </p>
           <p className="text-xs text-subtle">
             {node?.daily.first ?? '—'} → {node?.daily.last ?? '—'}
           </p>
         </div>
         <div className="rounded-2xl border border-line/50 bg-card p-4">
-          <p className="text-xs text-muted">Raw архив</p>
+          <p className="text-xs text-muted">{t('detail.rawArchive')}</p>
           <p className="mt-1 font-semibold">
             {node?.backfill?.status === 'done'
-              ? `${(node.backfill.rows ?? 0).toLocaleString('bg-BG')} реда`
-              : 'няма изтеглен'}
+              ? t('detail.rows', { n: (node.backfill.rows ?? 0).toLocaleString(locale) })
+              : t('detail.noRaw')}
           </p>
           <p className="text-xs text-subtle">
             {node?.backfill?.downloaded_at
-              ? `изтеглен ${fmtDateTime(node.backfill.downloaded_at)}`
-              : `изтегли с: npm run ingest -- backfill ${id}`}
+              ? t('detail.downloaded', { date: fmtDateTime(node.backfill.downloaded_at, locale) })
+              : t('detail.downloadHint', { id })}
           </p>
         </div>
       </div>
@@ -314,23 +317,6 @@ function Mini({ label, value }: { label: string; value: string }) {
   );
 }
 
-function exportCsv(
-  nodeId: string,
-  metric: string,
-  range: string,
-  points: [number, number][]
-) {
-  const lines = ['time_iso,value'];
-  for (const [t, v] of points) lines.push(`${new Date(t).toISOString()},${v}`);
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${nodeId}_${metric}_${range}.csv`;
-  a.click();
-  URL.revokeObjectURL(url);
-}
-
 function Chip({
   active,
   onClick,
@@ -360,4 +346,16 @@ function Center({ children }: { children: React.ReactNode }) {
       {children}
     </div>
   );
+}
+
+function exportCsv(nodeId: string, metric: string, range: string, points: [number, number][]) {
+  const lines = ['time_iso,value'];
+  for (const [t, v] of points) lines.push(`${new Date(t).toISOString()},${v}`);
+  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `${nodeId}_${metric}_${range}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
 }

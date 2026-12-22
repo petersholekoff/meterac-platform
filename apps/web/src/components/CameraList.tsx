@@ -1,14 +1,12 @@
 import { useState } from 'react';
 import type { CameraInfo } from '../types';
 import { fmtBytes, fmtDateTime } from '../format';
+import { useI18n } from '../i18n';
 
 export function CameraList({ cameras }: { cameras: CameraInfo[] }) {
+  const { t } = useI18n();
   if (!cameras.length) {
-    return (
-      <p className="py-16 text-center text-sm text-subtle">
-        Няма активни камери (обновени в последните 14 дни).
-      </p>
-    );
+    return <p className="py-16 text-center text-sm text-subtle">{t('cameras.none')}</p>;
   }
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -20,6 +18,7 @@ export function CameraList({ cameras }: { cameras: CameraInfo[] }) {
 }
 
 function CameraCard({ camera }: { camera: CameraInfo }) {
+  const { t, locale } = useI18n();
   const [playing, setPlaying] = useState(false);
   return (
     <div className="overflow-hidden rounded-2xl border border-line/50 bg-card">
@@ -32,7 +31,7 @@ function CameraCard({ camera }: { camera: CameraInfo }) {
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-emerald-400/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">
-          ● активна
+          ● {t('cameras.active')}
         </span>
       </div>
 
@@ -67,8 +66,8 @@ function CameraCard({ camera }: { camera: CameraInfo }) {
       </div>
 
       <div className="flex items-center justify-between px-4 py-2 text-[11px] text-subtle">
-        <span>видео: {fmtBytes(camera.video_bytes)}</span>
-        <span>обновено {fmtDateTime(camera.video_updated_at)}</span>
+        <span>{t('cameras.video', { size: fmtBytes(camera.video_bytes) })}</span>
+        <span>{t('cameras.updated', { date: fmtDateTime(camera.video_updated_at, locale) })}</span>
       </div>
     </div>
   );

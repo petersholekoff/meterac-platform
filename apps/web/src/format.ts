@@ -10,9 +10,9 @@ export function fmtBytes(b: number | null | undefined): string {
   return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb.toFixed(1)} MB`;
 }
 
-export function fmtDateTime(ms: number | null | undefined): string {
+export function fmtDateTime(ms: number | null | undefined, locale = 'bg-BG'): string {
   if (!ms) return '—';
-  return new Date(ms).toLocaleString('bg-BG', {
+  return new Date(ms).toLocaleString(locale, {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',

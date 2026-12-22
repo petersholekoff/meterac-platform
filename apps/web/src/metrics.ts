@@ -1,19 +1,18 @@
 export interface MetricDef {
   key: string;
-  label: string;
   unit: string;
   decimals: number;
   color: string;
 }
 
 export const METRICS: MetricDef[] = [
-  { key: 't', label: 'Темп.', unit: '°C', decimals: 1, color: '#FF8A65' },
-  { key: 'dew', label: 'Оросяване', unit: '°C', decimals: 1, color: '#FACC15' },
-  { key: 'p', label: 'Налягане', unit: 'hPa', decimals: 1, color: '#C084FC' },
-  { key: 'rh', label: 'Влажност', unit: '%', decimals: 0, color: '#38BDF8' },
-  { key: 'pm25', label: 'PM2.5', unit: 'µg/m³', decimals: 0, color: '#34D399' },
-  { key: 'pm10', label: 'PM10', unit: 'µg/m³', decimals: 0, color: '#FB923C' },
-  { key: 'cpm', label: 'Радиация', unit: 'CPM', decimals: 0, color: '#A3E635' }
+  { key: 't', unit: '°C', decimals: 1, color: '#FF8A65' },
+  { key: 'dew', unit: '°C', decimals: 1, color: '#FACC15' },
+  { key: 'p', unit: 'hPa', decimals: 1, color: '#C084FC' },
+  { key: 'rh', unit: '%', decimals: 0, color: '#38BDF8' },
+  { key: 'pm25', unit: 'µg/m³', decimals: 0, color: '#34D399' },
+  { key: 'pm10', unit: 'µg/m³', decimals: 0, color: '#FB923C' },
+  { key: 'cpm', unit: 'CPM', decimals: 0, color: '#A3E635' }
 ];
 
 export type RangeKey = '6H' | '24H' | '7D' | '30D' | '6M' | '1Y' | '10Y';
