@@ -136,7 +136,18 @@ export function ComparePage({ nodes, favorites }: Props) {
                     }}
                     className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm text-ink hover:bg-alt"
                   >
-                    <span>{n.name}</span>
+                    <span className="flex items-center gap-2">
+                      <i
+                        className={`h-2 w-2 rounded-full ${
+                          n.active === 1
+                            ? 'bg-emerald-400'
+                            : n.online === 1
+                              ? 'bg-yellow-400'
+                              : 'bg-subtle'
+                        }`}
+                      />
+                      {n.name}
+                    </span>
                     <span className="text-xs text-subtle">{n.id}</span>
                   </button>
                 ))}
@@ -178,6 +189,29 @@ export function ComparePage({ nodes, favorites }: Props) {
             <Center>Няма данни за избраните станции и период.</Center>
           )}
         </div>
+
+        {selected.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-line/40 pt-3 text-xs">
+            {selected.map((id, i) => {
+              const count = results[id]?.length ?? 0;
+              return (
+                <span key={id} className="flex items-center gap-1.5">
+                  <i
+                    className="h-2 w-2 rounded-full"
+                    style={{ background: COLORS[i % COLORS.length] }}
+                  />
+                  <span className="text-ink">{nameOf(id)}</span>
+                  <span
+                    className={count ? 'text-subtle' : 'text-amber-500'}
+                    title={count ? undefined : 'Станцията е офлайн или няма записи в периода'}
+                  >
+                    {count ? `${count} точки` : 'няма данни'}
+                  </span>
+                </span>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
