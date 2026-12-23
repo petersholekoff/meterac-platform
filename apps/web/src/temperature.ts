@@ -116,7 +116,21 @@ export function renderTemperatureField(
   bounds: [[number, number], [number, number]],
   outline?: GeoJSON.Polygon | GeoJSON.MultiPolygon | null
 ): TempField | null {
-  const pts = nodes.filter(usableForField);
+  const pts: TempPoint[] = nodes
+    .filter(usableForField)
+    .map((n) => ({ lat: n.lat, lon: n.lon, t: n.t }));
+  return renderFieldFromPoints(pts, bounds, outline);
+}
+
+/**
+ * Температурно поле от готови точки (ползва се и за таймлапс кадри).
+ */
+export function renderFieldFromPoints(
+  pts: TempPoint[],
+  bounds: [[number, number], [number, number]],
+  outline?: GeoJSON.Polygon | GeoJSON.MultiPolygon | null,
+  maxWidth = 480
+): TempField | null {
   if (pts.length < 3) return null;
 
   const [[minLat, minLon], [maxLat, maxLon]] = bounds;
@@ -126,7 +140,7 @@ export function renderTemperatureField(
 
   const cosLat = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
   const aspect = (lonSpan * cosLat) / latSpan;
-  let W = 480;
+  let W = maxWidth;
   let H = Math.max(120, Math.round(W / aspect));
   const MAX_PIXELS = 260_000;
   if (W * H > MAX_PIXELS) {

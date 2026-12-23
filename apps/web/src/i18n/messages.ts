@@ -97,7 +97,11 @@ const bg: Dict = {
   'map.pressure': 'Налягане',
   'map.layerStations': 'Станции',
   'map.layerTemp': 'Температура',
+  'map.layerTimelapse': 'Таймлапс',
   'map.tempNote': 'IDW интерполация · {n} станции',
+  'timelapse.loading': 'Зареждане на последните 24 часа…',
+  'timelapse.play': 'Пусни',
+  'timelapse.pause': 'Пауза',
 
   'about.title': 'За METER.AC',
   'about.intro':
@@ -240,7 +244,11 @@ const en: Dict = {
   'map.pressure': 'Pressure',
   'map.layerStations': 'Stations',
   'map.layerTemp': 'Temperature',
+  'map.layerTimelapse': 'Timelapse',
   'map.tempNote': 'IDW interpolation · {n} stations',
+  'timelapse.loading': 'Loading the last 24 hours…',
+  'timelapse.play': 'Play',
+  'timelapse.pause': 'Pause',
 
   'about.title': 'About METER.AC',
   'about.intro':

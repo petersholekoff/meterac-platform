@@ -195,6 +195,54 @@ app.get('/api/docs', async (_req, reply) =>
   reply.type('text/html; charset=utf-8').send(renderDocs(openapi))
 );
 
+app.get('/api/timelapse', async (req, reply) => {
+  const metric = String(req.query.metric ?? 't');
+  const col = READINGS_COLS[metric];
+  if (!col) return reply.code(400).send({ error: `unknown metric: ${metric}` });
+  const [vMin, vMax] = METRIC_RANGES[metric];
+  const hours = Math.min(24 * 30, Math.max(1, Number(req.query.hours) || 24));
+  const step = 300_000;
+  const tol = 15 * 60_000;
+  const to = Date.now();
+  const from = to - hours * 3600_000;
+  const start = Math.ceil(from / step) * step;
+
+  const stations = db
+    .prepare(
+      'SELECT id, name, lat, lon FROM nodes WHERE lat IS NOT NULL AND lon IS NOT NULL ORDER BY id'
+    )
+    .all();
+
+  const stmt = db.prepare(
+    `SELECT ts, ${col} AS v FROM readings
+     WHERE node_id = ? AND ts BETWEEN ? AND ? AND ${col} IS NOT NULL
+       AND ${col} BETWEEN ${vMin} AND ${vMax}
+     ORDER BY ts`
+  );
+
+  const series = stations.map((s) => ({
+    rows: stmt.all(s.id, from - tol, to),
+    i: 0,
+    last: null,
+    lastTs: null
+  }));
+
+  const frames = [];
+  for (let ts = start; ts <= to; ts += step) {
+    const values = series.map((sr) => {
+      while (sr.i < sr.rows.length && sr.rows[sr.i].ts <= ts) {
+        sr.last = sr.rows[sr.i].v;
+        sr.lastTs = sr.rows[sr.i].ts;
+        sr.i++;
+      }
+      return sr.lastTs != null && ts - sr.lastTs <= tol ? sr.last : null;
+    });
+    frames.push({ ts, values });
+  }
+
+  return { from: start, to, step, stations, frames };
+});
+
 app.get('/api/nodes/:id/quality', async (req) => {
   const id = req.params.id;
   const to = Number(req.query.to) || Date.now();

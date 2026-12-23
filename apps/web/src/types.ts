@@ -57,6 +57,26 @@ export interface SeriesResponse {
   points: [number, number][];
 }
 
+export interface TimelapseStation {
+  id: string;
+  name: string;
+  lat: number;
+  lon: number;
+}
+
+export interface TimelapseFrame {
+  ts: number;
+  values: (number | null)[];
+}
+
+export interface Timelapse {
+  from: number;
+  to: number;
+  step: number;
+  stations: TimelapseStation[];
+  frames: TimelapseFrame[];
+}
+
 export interface Summary {
   nodes: number;
   online: number;

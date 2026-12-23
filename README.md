@@ -13,6 +13,7 @@
 - **Сравнение** — до 4 станции в една графика (overlay с легенда)
 - **Карта** — всички станции с филтри по статус (активни / онлайн / офлайн)
 - **Камери** — само активните (до 14 дни), с постер кадър и видео
+- **Таймлапс** — последните 24 ч на температурната карта, с точна дата и час, плейбек и слайдер
 - **AQI** — европейски индекс за качество на въздуха с цветове за PM2.5/PM10
 - **Качество на данните** — uptime 30d, покритие за период, брой и най-дълга липсваща дупка
 - **Интерфейс** — тъмна/светла тема, български/английски, мобилна навигация
@@ -71,6 +72,7 @@ GET /api/nodes
 GET /api/nodes/:id
 GET /api/nodes/:id/series?metric=t|dew|p|p_raw|rh|pm25|pm10|cpm&res=raw|daily&from=&to=
 GET /api/nodes/:id/quality?from=&to=
+GET /api/timelapse?hours=24
 GET /api/cameras
 GET /api/openapi.json
 ```
@@ -108,6 +110,10 @@ GET /api/openapi.json
 | Камери | За meter.ac |
 |---|---|
 | ![Камери](docs/screenshot-cameras.png) | ![За meter.ac](docs/screenshot-about.png) |
+
+| Температурна карта | Таймлапс (24 ч) |
+|---|---|
+| ![Температура](docs/screenshot-temperature.png) | ![Таймлапс](docs/screenshot-timelapse.png) |
 
 **Mobile**
 

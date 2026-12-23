@@ -1,15 +1,41 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { ApiNode } from '../types';
+import type { ApiNode, Timelapse } from '../types';
+import { fetchTimelapse } from '../api';
 import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
-import { renderTemperatureField, tempGradientCss, usableForField, BULGARIA_BOUNDS, TEMP_MAX, TEMP_MIN } from '../temperature';
+import {
+  BULGARIA_BOUNDS,
+  renderFieldFromPoints,
+  renderTemperatureField,
+  tempGradientCss,
+  usableForField,
+  TEMP_MAX,
+  TEMP_MIN,
+  type TempField,
+  type TempPoint
+} from '../temperature';
 
 interface Props {
   nodes: ApiNode[];
   onSelect: (id: string) => void;
 }
+
+type StatusFilter = 'all' | 'active' | 'offline';
+type MapMode = 'stations' | 'temp' | 'timelapse';
+
+const FILTERS: { key: StatusFilter; labelKey: string }[] = [
+  { key: 'all', labelKey: 'map.all' },
+  { key: 'active', labelKey: 'map.active' },
+  { key: 'offline', labelKey: 'map.offline' }
+];
+
+const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
+  if (filter === 'all') return true;
+  if (filter === 'active') return n.active === 1;
+  return n.active !== 1;
+};
 
 // Английските имена от geoBoundaries → български.
 const OBLASTI_BG: Record<string, string> = {
@@ -43,33 +69,45 @@ const OBLASTI_BG: Record<string, string> = {
   Yambol: 'Ямбол'
 };
 
-type StatusFilter = 'all' | 'active' | 'offline';
+function viewportBounds(m: L.Map): [[number, number], [number, number]] {
+  const b = m.getBounds();
+  const padLat = (b.getNorth() - b.getSouth()) * 0.1;
+  const padLon = (b.getEast() - b.getWest()) * 0.1;
+  return [
+    [b.getSouth() - padLat, b.getWest() - padLon],
+    [b.getNorth() + padLat, b.getEast() + padLon]
+  ];
+}
 
-const FILTERS: { key: StatusFilter; labelKey: string }[] = [
-  { key: 'all', labelKey: 'map.all' },
-  { key: 'active', labelKey: 'map.active' },
-  { key: 'offline', labelKey: 'map.offline' }
-];
-
-const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
-  if (filter === 'all') return true;
-  if (filter === 'active') return n.active === 1;
-  return n.active !== 1;
-};
+const labelIcon = (text: string) =>
+  L.divIcon({
+    className: '',
+    html: `<span style="display:block;text-align:center;font:800 12px/14px Inter,system-ui;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.6)">${text}</span>`,
+    iconSize: [40, 14],
+    iconAnchor: [20, 7]
+  });
 
 export function MapView({ nodes, onSelect }: Props) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const regions = useRef<L.GeoJSON | null>(null);
   const maskLayer = useRef<L.GeoJSON | null>(null);
   const outline = useRef<GeoJSON.Polygon | GeoJSON.MultiPolygon | null>(null);
-  const [dataVersion, setDataVersion] = useState(0);
+  const overlay = useRef<L.ImageOverlay | null>(null);
   const onSelectRef = useRef(onSelect);
   const [filter, setFilter] = useState<StatusFilter>('all');
-  const [mode, setMode] = useState<'stations' | 'temp'>('stations');
-  const overlay = useRef<L.ImageOverlay | null>(null);
+  const [mode, setMode] = useState<MapMode>('stations');
+  const [dataVersion, setDataVersion] = useState(0);
+  const [moveTick, setMoveTick] = useState(0);
+  const [tl, setTl] = useState<Timelapse | null>(null);
+  const [tlIndex, setTlIndex] = useState(0);
+  const [playing, setPlaying] = useState(true);
+  const [speed, setSpeed] = useState(1);
+  const tlCache = useRef(new Map<number, TempField>());
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   onSelectRef.current = onSelect;
 
   useEffect(() => {
@@ -96,6 +134,20 @@ export function MapView({ nodes, onSelect }: Props) {
       map.current = null;
       layer.current = null;
       regions.current = null;
+      maskLayer.current = null;
+    };
+  }, []);
+
+  // При местене/зуум/преоразмеряване пречертаваме полето.
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const onMove = () => {
+      if (modeRef.current !== 'stations') setMoveTick((v) => v + 1);
+    };
+    m.on('moveend zoomend resize', onMove);
+    return () => {
+      m.off('moveend zoomend resize', onMove);
     };
   }, []);
 
@@ -154,6 +206,35 @@ export function MapView({ nodes, onSelect }: Props) {
     };
   }, []);
 
+  // Таймлапс данните се теглят при първо отваряне.
+  useEffect(() => {
+    if (mode !== 'timelapse' || tl) return;
+    let cancelled = false;
+    fetchTimelapse(24)
+      .then((d) => {
+        if (cancelled) return;
+        tlCache.current.clear();
+        setTl(d);
+        setTlIndex(0);
+        setPlaying(true);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, tl]);
+
+  // Възпроизвеждане.
+  useEffect(() => {
+    if (mode !== 'timelapse' || !playing || !tl || !tl.frames.length) return;
+    const interval = Math.max(40, 60_000 / tl.frames.length / speed);
+    const id = setInterval(() => {
+      setTlIndex((i) => (i + 1) % tl.frames.length);
+    }, interval);
+    return () => clearInterval(id);
+  }, [mode, playing, tl, speed]);
+
+  // Рисуване: маркери, температурно поле или таймлапс кадър.
   useEffect(() => {
     const l = layer.current;
     const m = map.current;
@@ -164,108 +245,106 @@ export function MapView({ nodes, onSelect }: Props) {
       overlay.current = null;
     }
 
-    if (mode === 'temp') {
-      let timer: ReturnType<typeof setTimeout> | undefined;
-      const draw = () => {
-        const b = m.getBounds();
-        // Малък запас около изгледа, за да няма бели ръбове при разместване.
-        const padLat = (b.getNorth() - b.getSouth()) * 0.1;
-        const padLon = (b.getEast() - b.getWest()) * 0.1;
-        const field = renderTemperatureField(
-          nodes,
-          [
-            [b.getSouth() - padLat, b.getWest() - padLon],
-            [b.getNorth() + padLat, b.getEast() + padLon]
-          ],
-          outline.current
+    if (mode === 'stations') {
+      for (const n of nodes) {
+        if (n.lat == null || n.lon == null) continue;
+        if (!matchesFilter(n, filter)) continue;
+        const color = n.active === 1 ? '#34D399' : '#6B7280';
+        const marker = L.circleMarker([n.lat, n.lon], {
+          radius: 6,
+          color,
+          weight: 2,
+          fillColor: color,
+          fillOpacity: 0.75
+        });
+        marker.bindPopup(
+          n.suspect === 1
+            ? `<div style="min-width:170px;font-family:system-ui">
+                 <b>${escapeHtml(n.name)}</b><br/>
+                 <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
+                 <span style="color:#F59E0B">⚠ ${t('list.suspect')}</span><br/>
+                 <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+               </div>`
+            : `<div style="min-width:170px;font-family:system-ui">
+                 <b>${escapeHtml(n.name)}</b><br/>
+                 <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
+                 T: ${fmt1(n.t)} °C · RH: ${fmt0(n.rh)} %<br/>
+                 ${t('map.pressure')}: ${fmt1(n.p_sea)} hPa<br/>
+                 PM2.5: ${fmt0(n.pm25)} · CPM: ${fmt0(n.cpm)}<br/>
+                 <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+               </div>`
         );
-        if (!field) return;
-        if (overlay.current) {
-          overlay.current.setBounds(L.latLngBounds(field.bounds));
-          overlay.current.setUrl(field.url);
-        } else {
-          overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
-        }
-        l.clearLayers();
-        for (const c of field.cities) {
-          L.marker([c.lat, c.lon], {
-            interactive: false,
-            icon: L.divIcon({
-              className: '',
-              html: `<span style="display:block;text-align:center;font:800 12px/14px Inter,system-ui;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.6)">${Math.round(c.t)}°</span>`,
-              iconSize: [40, 14],
-              iconAnchor: [20, 7]
-            })
-          }).addTo(l);
-        }
-        regions.current?.bringToFront();
-      };
-      draw();
-      // Още едно чертане след първия layout (шрифтове, скролбар, размери на контейнера).
-      const raf = requestAnimationFrame(draw);
-      const onMove = () => {
-        clearTimeout(timer);
-        timer = setTimeout(draw, 200);
-      };
-      m.on('moveend zoomend resize', onMove);
-      return () => {
-        cancelAnimationFrame(raf);
-        m.off('moveend zoomend resize', onMove);
-        clearTimeout(timer);
-      };
+        marker.on('popupopen', (e) => {
+          const link = (e.popup.getElement() as HTMLElement | null)?.querySelector(
+            'a[data-node]'
+          );
+          link?.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            onSelectRef.current(n.id);
+          });
+        });
+        marker.addTo(l);
+      }
+      return;
     }
 
-    for (const n of nodes) {
-      if (n.lat == null || n.lon == null) continue;
-      if (!matchesFilter(n, filter)) continue;
-      const color = n.active === 1 ? '#34D399' : '#6B7280';
-      const marker = L.circleMarker([n.lat, n.lon], {
-        radius: 6,
-        color,
-        weight: 2,
-        fillColor: color,
-        fillOpacity: 0.75
-      });
-      marker.bindPopup(
-        n.suspect === 1
-          ? `<div style="min-width:170px;font-family:system-ui">
-               <b>${escapeHtml(n.name)}</b><br/>
-               <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
-               <span style="color:#F59E0B">⚠ ${t('list.suspect')}</span><br/>
-               <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
-             </div>`
-          : `<div style="min-width:170px;font-family:system-ui">
-               <b>${escapeHtml(n.name)}</b><br/>
-               <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
-               T: ${fmt1(n.t)} °C · RH: ${fmt0(n.rh)} %<br/>
-               ${t('map.pressure')}: ${fmt1(n.p_sea)} hPa<br/>
-               PM2.5: ${fmt0(n.pm25)} · CPM: ${fmt0(n.cpm)}<br/>
-               <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
-             </div>`
-      );
-      marker.on('popupopen', (e) => {
-        const link = (e.popup.getElement() as HTMLElement | null)?.querySelector('a[data-node]');
-        link?.addEventListener('click', (ev) => {
-          ev.preventDefault();
-          onSelectRef.current(n.id);
+    let field: TempField | null = null;
+    if (mode === 'temp') {
+      field = renderTemperatureField(nodes, viewportBounds(m), outline.current);
+    } else if (tl && tl.frames.length) {
+      const cached = tlCache.current.get(tlIndex);
+      if (cached) {
+        field = cached;
+      } else {
+        const frame = tl.frames[tlIndex] ?? tl.frames[0];
+        const pts: TempPoint[] = [];
+        tl.stations.forEach((s, j) => {
+          const v = frame.values[j];
+          if (v != null) pts.push({ lat: s.lat, lon: s.lon, t: v });
         });
-      });
-      marker.addTo(l);
+        field = renderFieldFromPoints(pts, viewportBounds(m), outline.current, 320);
+        if (field) {
+          if (tlCache.current.size > 160) tlCache.current.clear();
+          tlCache.current.set(tlIndex, field);
+        }
+      }
     }
-  }, [nodes, filter, t, mode, dataVersion]);
+    if (!field) return;
+
+    overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
+    for (const c of field.cities) {
+      L.marker([c.lat, c.lon], { interactive: false, icon: labelIcon(`${Math.round(c.t)}°`) }).addTo(l);
+    }
+    regions.current?.bringToFront();
+  }, [nodes, filter, t, mode, dataVersion, tlIndex, tl, moveTick]);
+
+  const frameTs = tl?.frames[tlIndex]?.ts;
+  const fmtFrame = (ts?: number) =>
+    ts
+      ? new Date(ts).toLocaleString(locale, {
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+          hour: '2-digit',
+          minute: '2-digit'
+        })
+      : '—';
 
   return (
-    <div className="relative">
-      <div
-        ref={el}
-        className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
-      />
+    <div>
+      <div className="relative">
+        <div
+          ref={el}
+          className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
+        />
+
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1">
         <div className="flex gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
           {(
             [
               { key: 'stations', label: t('map.layerStations') },
-              { key: 'temp', label: t('map.layerTemp') }
+              { key: 'temp', label: t('map.layerTemp') },
+              { key: 'timelapse', label: t('map.layerTimelapse') }
             ] as const
           ).map((item) => (
             <button
@@ -298,6 +377,7 @@ export function MapView({ nodes, onSelect }: Props) {
           </div>
         )}
       </div>
+
       {mode === 'stations' ? (
         <div className="pointer-events-none absolute bottom-4 left-4 z-[500] flex flex-wrap gap-3 rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
           <span className="flex items-center gap-1.5">
@@ -317,10 +397,63 @@ export function MapView({ nodes, onSelect }: Props) {
           </div>
           <div className="mt-1 h-2 w-44 rounded-full" style={{ background: tempGradientCss() }} />
           <p className="mt-1 text-[10px] text-subtle">
-            {t('map.tempNote', {
-              n: nodes.filter(usableForField).length
-            })}
+            {mode === 'timelapse'
+              ? fmtFrame(frameTs)
+              : t('map.tempNote', { n: nodes.filter(usableForField).length })}
           </p>
+        </div>
+      )}
+
+      </div>
+
+      {mode === 'timelapse' && (
+        <div className="mt-3 rounded-2xl border border-line/50 bg-card p-4">
+          {!tl ? (
+            <p className="text-sm text-subtle">{t('timelapse.loading')}</p>
+          ) : (
+            <>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  onClick={() => setPlaying((p) => !p)}
+                  className="rounded-xl border border-line/70 bg-alt px-3 py-2 text-sm font-semibold text-muted transition hover:text-ink"
+                  aria-label={playing ? t('timelapse.pause') : t('timelapse.play')}
+                >
+                  {playing ? '⏸' : '▶'}
+                </button>
+                <div className="text-lg font-bold tabular-nums">{fmtFrame(frameTs)}</div>
+                <div className="ml-auto flex gap-1">
+                  {[1, 2, 4].map((s) => (
+                    <button
+                      key={s}
+                      onClick={() => setSpeed(s)}
+                      className={`rounded-lg border px-2 py-1 text-xs font-semibold transition ${
+                        speed === s
+                          ? 'border-magenta/60 bg-magenta/15 text-magenta'
+                          : 'border-line/70 bg-alt text-muted hover:text-ink'
+                      }`}
+                    >
+                      {s}×
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={tl.frames.length - 1}
+                value={tlIndex}
+                onChange={(e) => {
+                  setPlaying(false);
+                  setTlIndex(Number(e.target.value));
+                }}
+                className="mt-3 w-full accent-magenta"
+              />
+              <div className="mt-1 flex justify-between text-[11px] text-subtle">
+                <span>{fmtFrame(tl.frames[0]?.ts)}</span>
+                <span>{fmtFrame(tl.frames[tl.frames.length - 1]?.ts)}</span>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
