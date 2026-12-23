@@ -159,7 +159,7 @@ function StationCard({
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+      <div className="mt-4 grid grid-cols-4 gap-2 text-center">
         <Value label="T" value={fmt1(node.t)} unit="°C" />
         <Value label="RH" value={fmt0(node.rh)} unit="%" />
         <Value
