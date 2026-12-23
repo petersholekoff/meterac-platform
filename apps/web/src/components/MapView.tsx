@@ -76,7 +76,7 @@ export function MapView({ nodes, onSelect }: Props) {
       maxBounds: bounds,
       maxBoundsViscosity: 1
     }).fitBounds(bounds);
-    m.setMinZoom(m.getBoundsZoom(bounds));
+    m.setMinZoom(m.getBoundsZoom(bounds, true));
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
@@ -190,7 +190,7 @@ export function MapView({ nodes, onSelect }: Props) {
     <div className="relative">
       <div
         ref={el}
-        className="h-[calc(100dvh-200px)] min-h-[380px] w-full overflow-hidden rounded-2xl border border-line/50 sm:h-[calc(100dvh-145px)]"
+        className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
       />
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1">
         <div className="flex gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
