@@ -3,13 +3,13 @@ const from = {
   name: 'from',
   in: 'query',
   schema: { type: 'integer' },
-  description: 'Начало, Unix време в ms (по подразбиране 0/началото на периода)'
+  description: 'Start, Unix time in ms (default 0/start of period)'
 };
 const to = {
   name: 'to',
   in: 'query',
   schema: { type: 'integer' },
-  description: 'Край, Unix време в ms (по подразбиране сега)'
+  description: 'End, Unix time in ms (default now)'
 };
 
 export const openapi = {
@@ -18,15 +18,15 @@ export const openapi = {
     title: 'MeterAC Platform API',
     version: '1.2.0',
     description:
-      'JSON достъп до локалния архив на meter.ac: станции, времеви редове, качество на данните, камери и таймлапс.'
+      'JSON access to the local meter.ac archive: stations, time series, data quality, cameras and timelapse.'
   },
   servers: [{ url: '/' }],
   paths: {
     '/api/health': {
       get: {
-        summary: 'Здраве на системата',
+        summary: 'System health',
         description:
-          'Проверява базата, свежестта на последния current ingest (до 15 мин, статус ok) и свободното място на диска. 200 при ok, 503 при проблем.',
+          'Checks the database, freshness of the last current ingest (up to 15 min, status ok) and free disk space. 200 when ok, 503 on a problem.',
         responses: {
           200: { description: '{ ok: true, time, checks: { database, ingest, disk } }' },
           503: { description: '{ ok: false, time, checks }' }
@@ -35,80 +35,80 @@ export const openapi = {
     },
     '/api/summary': {
       get: {
-        summary: 'Обобщение',
-        description: 'Брой станции, онлайн, активни (данни до 1 час), медиана на температурата и последен ingest.',
+        summary: 'Summary',
+        description: 'Station count, online, active (data within 1 hour), median temperature and last ingest.',
         responses: { 200: { description: '{ nodes, online, active, tempMedian, lastRun }' } }
       }
     },
     '/api/nodes': {
       get: {
-        summary: 'Всички станции',
+        summary: 'All stations',
         description:
-          'Метаданни + последни стойности. Полета: active (данни до 1 час), suspect (невалидни/аномални), quality_flags (причини), temp_outlier.',
-        responses: { 200: { description: 'Масив от станции' } }
+          'Metadata + latest values. Fields: active (data within 1 hour), suspect (invalid/anomalous), quality_flags (reasons), temp_outlier.',
+        responses: { 200: { description: 'Array of stations' } }
       }
     },
     '/api/nodes/{id}': {
       get: {
-        summary: 'Детайл за станция',
+        summary: 'Station details',
         parameters: [nodeId],
-        responses: { 200: { description: 'Станция + backfill + дневна статистика' }, 404: { description: 'Няма такава станция' } }
+        responses: { 200: { description: 'Station + backfill + daily stats' }, 404: { description: 'Station not found' } }
       }
     },
     '/api/nodes/{id}/series': {
       get: {
-        summary: 'Времеви ред за графика',
+        summary: 'Time series for a chart',
         parameters: [
           nodeId,
           {
             name: 'metric',
             in: 'query',
             schema: { type: 'string', enum: ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'pm10', 'cpm'], default: 't' },
-            description: 'Метрика (p = морско налягане)'
+            description: 'Metric (p = sea-level pressure)'
           },
           {
             name: 'res',
             in: 'query',
             schema: { type: 'string', enum: ['raw', 'daily'], default: 'raw' },
-            description: 'Резолюция: сурови 5-мин. или дневни агрегати'
+            description: 'Resolution: raw 5-min or daily aggregates'
           },
           from,
           to
         ],
-        responses: { 200: { description: 'points: [[unix_ms, стойност], ...] (downsample-нати до ~1600 точки)' }, 400: { description: 'Непозната метрика' } }
+        responses: { 200: { description: 'points: [[unix_ms, value], ...] (downsampled to ~1600 points)' }, 400: { description: 'Unknown metric' } }
       }
     },
     '/api/nodes/{id}/quality': {
       get: {
-        summary: 'Качество на данните',
-        description: 'Покритие спрямо очаквани точки, брой дупки (> 20 мин) и най-дълга дупка.',
+        summary: 'Data quality',
+        description: 'Coverage versus expected points, number of gaps (> 20 min) and longest gap.',
         parameters: [nodeId, from, to],
-        responses: { 200: { description: 'JSON обект с raw, daily и gaps' } }
+        responses: { 200: { description: 'JSON object with raw, daily and gaps' } }
       }
     },
     '/api/cameras': {
-      get: { summary: 'Активни камери', description: 'Само камери с активност в последните 14 дни, подредени по име на станцията.', responses: { 200: { description: 'Масив от камери с video_url и snap_url' } } }
+      get: { summary: 'Active cameras', description: 'Only cameras active in the last 14 days, sorted by station name.', responses: { 200: { description: 'Array of cameras with video_url and snap_url' } } }
     },
     '/api/timelapse': {
       get: {
-        summary: 'Таймлапс (последни N часа)',
+        summary: 'Timelapse (last N hours)',
         description:
-          'Компактни кадри на 5 мин за избрана метрика. Включва само станции с координати и без съмнителни стойности; стойностите се филтрират по физични граници.',
+          'Compact 5-minute frames for the selected metric. Includes only stations with coordinates and without suspect values; values are filtered by physical limits.',
         parameters: [
           {
             name: 'metric',
             in: 'query',
             schema: { type: 'string', enum: ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'pm10', 'cpm'], default: 't' },
-            description: 'Метрика'
+            description: 'Metric'
           },
           {
             name: 'hours',
             in: 'query',
             schema: { type: 'integer', minimum: 1, maximum: 720, default: 24 },
-            description: 'Колко часа назад (1–720; интерфейсът използва 24)'
+            description: 'How many hours back (1–720; the UI uses 24)'
           }
         ],
-        responses: { 200: { description: '{ from, to, step, stations, frames }' }, 400: { description: 'Непозната метрика' } }
+        responses: { 200: { description: '{ from, to, step, stations, frames }' }, 400: { description: 'Unknown metric' } }
       }
     }
   }
@@ -128,7 +128,7 @@ export function renderDocs(spec) {
           const params = (op.parameters ?? [])
             .map(
               (p) =>
-                `<li><code>${esc(p.name)}</code> <span class="dim">(${esc(p.in)})</span>${p.description ? ' — ' + esc(p.description) : ''}${p.schema?.enum ? `<br/><span class="dim">стойности: ${p.schema.enum.map(esc).join(', ')}</span>` : ''}</li>`
+                `<li><code>${esc(p.name)}</code> <span class="dim">(${esc(p.in)})</span>${p.description ? ' — ' + esc(p.description) : ''}${p.schema?.enum ? `<br/><span class="dim">values: ${p.schema.enum.map(esc).join(', ')}</span>` : ''}</li>`
             )
             .join('');
           return `
@@ -143,7 +143,7 @@ export function renderDocs(spec) {
     .join('');
 
   return `<!doctype html>
-<html lang="bg">
+<html lang="en">
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -176,7 +176,7 @@ export function renderDocs(spec) {
 </header>
 <main>
   <p>${esc(spec.info.description)}</p>
-  <p>Пълна спецификация: <a href="/api/openapi.json">/api/openapi.json</a></p>
+  <p>Full specification: <a href="/api/openapi.json">/api/openapi.json</a></p>
   ${sections}
 </main>
 </body>
