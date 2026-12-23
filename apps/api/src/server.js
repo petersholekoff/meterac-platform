@@ -166,10 +166,43 @@ function enrichedNodes() {
   const month = new Date().getMonth() + 1;
   const limit = SEASON_TEMP_DEVIATION[month] ?? 25;
 
+  // Пространствена проверка: оценка от съседните станции без самата нея.
+  const pts = base.filter(
+    (n) =>
+      n.active === 1 &&
+      n.suspect !== 1 &&
+      n.t != null &&
+      n.lat != null &&
+      n.lon != null &&
+      n.t > -45 &&
+      n.t < 60
+  );
+  const residuals = new Map();
+  for (const n of pts) {
+    let wSum = 0;
+    let vSum = 0;
+    const cosLat = Math.cos((n.lat * Math.PI) / 180);
+    for (const p of pts) {
+      if (p.id === n.id) continue;
+      const dx = (p.lon - n.lon) * cosLat;
+      const dy = p.lat - n.lat;
+      const d2 = dx * dx + dy * dy + 1e-4;
+      const w = 1 / d2;
+      wSum += w;
+      vSum += w * p.t;
+    }
+    if (wSum > 0) residuals.set(n.id, n.t - vSum / wSum);
+  }
+  const absRes = [...residuals.values()].map(Math.abs).sort((a, b) => a - b);
+  const medRes = absRes.length ? absRes[Math.floor(absRes.length / 2)] : 0;
+  const spatialLimit = Math.max(10, medRes * 3);
+
   const rows = base.map((r) => {
     const outlier =
       median != null && r.t != null && Math.abs(r.t - median) > limit ? 1 : 0;
     const flags = extraFlags(r);
+    const res = residuals.get(r.id);
+    if (res != null && Math.abs(res) > spatialLimit) flags.unshift('spatial');
     return {
       ...r,
       temp_outlier: outlier,
