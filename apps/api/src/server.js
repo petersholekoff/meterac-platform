@@ -312,8 +312,49 @@ app.get('/api/docs', async (_req, reply) =>
   reply.type('text/html; charset=utf-8').send(renderDocs(openapi))
 );
 
-const timelapseCache = new Map(); // key `${metric}:${hours}` -> { at, data }
+// In-memory кеш за таймлапс: ограничен по брой записи и общ размер (JSON байтове).
+// Map пази реда на въвеждане → изхвърляме най-старите (LRU-подобно).
+const timelapseCache = new Map(); // key `${metric}:${hours}` -> { at, size, data }
 const TIMELAPSE_TTL_MS = 60_000;
+const TIMELAPSE_MAX_ENTRIES = 24;
+const TIMELAPSE_MAX_BYTES = 32 * 1024 * 1024;
+let timelapseCacheBytes = 0;
+
+function timelapseCacheGet(key) {
+  const entry = timelapseCache.get(key);
+  if (!entry) return null;
+  if (Date.now() - entry.at >= TIMELAPSE_TTL_MS) {
+    timelapseCache.delete(key);
+    timelapseCacheBytes -= entry.size;
+    return null;
+  }
+  // Преместваме в края (скоро използван).
+  timelapseCache.delete(key);
+  timelapseCache.set(key, entry);
+  return entry.data;
+}
+
+function timelapseCacheSet(key, data) {
+  const size = JSON.stringify(data).length;
+  if (size > TIMELAPSE_MAX_BYTES) return; // твърде голям за кеша
+  const prev = timelapseCache.get(key);
+  if (prev) {
+    timelapseCache.delete(key);
+    timelapseCacheBytes -= prev.size;
+  }
+  while (
+    timelapseCache.size &&
+    (timelapseCache.size >= TIMELAPSE_MAX_ENTRIES ||
+      timelapseCacheBytes + size > TIMELAPSE_MAX_BYTES)
+  ) {
+    const oldestKey = timelapseCache.keys().next().value;
+    const oldest = timelapseCache.get(oldestKey);
+    timelapseCache.delete(oldestKey);
+    timelapseCacheBytes -= oldest.size;
+  }
+  timelapseCache.set(key, { at: Date.now(), size, data });
+  timelapseCacheBytes += size;
+}
 
 app.get('/api/timelapse', async (req, reply) => {
   const metric = String(req.query.metric ?? 't');
@@ -323,10 +364,10 @@ app.get('/api/timelapse', async (req, reply) => {
   const hours = Math.min(24 * 30, Math.max(1, Number(req.query.hours) || 24));
   const bust = req.query._ != null;
   const key = `${metric}:${hours}`;
-  const cached = !bust && timelapseCache.get(key);
-  if (cached && Date.now() - cached.at < TIMELAPSE_TTL_MS) {
+  const cached = bust ? null : timelapseCacheGet(key);
+  if (cached) {
     withShortCache(reply, 60);
-    return cached.data;
+    return cached;
   }
   const step = 300_000;
   const tol = 15 * 60_000;
@@ -394,7 +435,7 @@ app.get('/api/timelapse', async (req, reply) => {
   }
 
   const data = { from: start, to, step, stations, frames };
-  timelapseCache.set(key, { at: Date.now(), data });
+  timelapseCacheSet(key, data);
   withShortCache(reply, 60);
   return data;
 });
