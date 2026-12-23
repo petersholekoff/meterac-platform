@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { openDb, defaultDbPath, isPlausibleReading } from '@meterac/core';
+import { openDb, defaultDbPath, isPlausibleReading, SEASON_TEMP_DEVIATION } from '@meterac/core';
 import { openapi, renderDocs } from './openapi.js';
 
 const db = openDb(process.env.METERAC_DB || defaultDbPath);
@@ -137,11 +137,38 @@ app.get('/api/summary', async () => {
     nodes: nodes.n,
     online: nodes.online ?? 0,
     active: active.n,
+    tempMedian: enrichedNodes().median,
     lastRun: lastRunStmt.get() ?? null
   };
 });
 
-app.get('/api/nodes', async () => nodesStmt.all().map(withFreshness));
+app.get('/api/nodes', async () => enrichedNodes().rows);
+
+/**
+ * Станции + изчислени флагове: свежест, физически невалидни стойности
+ * и температурни отклонения спрямо медианата на активната мрежа.
+ */
+function enrichedNodes() {
+  const base = nodesStmt.all().map(withFreshness);
+  const temps = base
+    .filter((r) => r.active === 1 && r.suspect === 0 && r.t != null)
+    .map((r) => r.t)
+    .sort((a, b) => a - b);
+  const median = temps.length ? temps[Math.floor(temps.length / 2)] : null;
+  const month = new Date().getMonth() + 1;
+  const limit = SEASON_TEMP_DEVIATION[month] ?? 25;
+
+  const rows = base.map((r) => {
+    const outlier =
+      median != null && r.t != null && Math.abs(r.t - median) > limit ? 1 : 0;
+    return {
+      ...r,
+      temp_outlier: outlier,
+      suspect: r.suspect === 1 || outlier === 1 ? 1 : 0
+    };
+  });
+  return { median, rows };
+}
 
 app.get('/api/cameras', async () =>
   camerasStmt.all().map((c) => ({
@@ -153,10 +180,10 @@ app.get('/api/cameras', async () =>
 
 app.get('/api/nodes/:id', async (req, reply) => {
   const id = req.params.id;
-  const node = nodeByIdStmt.get(id);
+  const node = enrichedNodes().rows.find((r) => r.id === id);
   if (!node) return reply.code(404).send({ error: 'not found' });
   return {
-    ...withFreshness(node),
+    ...node,
     backfill: backfillStmt.get(id) ?? null,
     daily: dailyStatsStmt.get(id)
   };

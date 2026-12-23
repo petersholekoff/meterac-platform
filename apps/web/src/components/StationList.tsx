@@ -34,13 +34,23 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
     });
 
   const active = nodes.filter((n) => n.active === 1).length;
+  const temps = nodes
+    .filter((n) => n.active === 1 && n.suspect === 0 && n.t != null)
+    .map((n) => n.t as number)
+    .sort((a, b) => a - b);
+  const avgTemp = temps.length ? temps[Math.floor(temps.length / 2)] : null;
   const lastUpdate = nodes.reduce((m, n) => Math.max(m, n.updated_at ?? 0), 0);
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryCard label={t('list.stations')} value={String(nodes.length)} />
         <SummaryCard label={t('list.active')} value={String(active)} color="text-emerald-400" />
+        <SummaryCard
+          label={t('list.avgTemp')}
+          value={avgTemp == null ? '—' : `${avgTemp.toFixed(1)} °C`}
+          color="text-orange-400"
+        />
         <SummaryCard
           label={t('list.updated')}
           value={fmtDateTime(lastUpdate || null, locale)}
