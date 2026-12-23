@@ -197,12 +197,21 @@ function enrichedNodes() {
   const medRes = absRes.length ? absRes[Math.floor(absRes.length / 2)] : 0;
   const spatialLimit = Math.max(10, medRes * 3);
 
+  // Радиационна проверка: стойности далеч над нормалния фон за мрежата.
+  const cpmVals = base
+    .filter((n) => n.active === 1 && n.cpm != null && n.cpm >= 0 && n.cpm <= 400)
+    .map((n) => n.cpm)
+    .sort((a, b) => a - b);
+  const cpmMedian = cpmVals.length ? cpmVals[Math.floor(cpmVals.length / 2)] : null;
+  const cpmLimit = cpmMedian != null ? Math.max(150, cpmMedian * 5) : 300;
+
   const rows = base.map((r) => {
     const outlier =
       median != null && r.t != null && Math.abs(r.t - median) > limit ? 1 : 0;
     const flags = extraFlags(r);
     const res = residuals.get(r.id);
     if (res != null && Math.abs(res) > spatialLimit) flags.unshift('spatial');
+    if (r.cpm != null && r.cpm > cpmLimit) flags.push('cpm');
     return {
       ...r,
       temp_outlier: outlier,
