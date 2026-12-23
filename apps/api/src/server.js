@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { openDb, defaultDbPath } from '@meterac/core';
+import { openDb, defaultDbPath, isPlausibleReading } from '@meterac/core';
 import { openapi, renderDocs } from './openapi.js';
 
 const db = openDb(process.env.METERAC_DB || defaultDbPath);
@@ -43,7 +43,18 @@ const activeCountStmt = db.prepare(`
 const FRESH_WINDOW_MS = 3600_000;
 const withFreshness = (row) => ({
   ...row,
-  active: row.last_ts != null && Date.now() - row.last_ts <= FRESH_WINDOW_MS ? 1 : 0
+  active: row.last_ts != null && Date.now() - row.last_ts <= FRESH_WINDOW_MS ? 1 : 0,
+  suspect: isPlausibleReading({
+    t: row.t,
+    rh: row.rh,
+    pRaw: row.p_raw,
+    pSea: row.p_sea,
+    pm25: row.pm25,
+    pm10: row.pm10,
+    cpm: row.cpm
+  })
+    ? 0
+    : 1
 });
 
 const qualityCountStmt = db.prepare(`

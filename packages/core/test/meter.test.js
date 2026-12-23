@@ -10,7 +10,8 @@ import {
   parseGauge,
   parseRawFile,
   dewPoint,
-  seaPressure
+  seaPressure,
+  isPlausibleReading
 } from '@meterac/core';
 
 const CURRENT_HTML = `<html><body><table><tbody>
@@ -130,4 +131,19 @@ test('seaPressure приравнява към морското ниво', () => 
   assert.ok(v > 1010 && v < 1016, `неочаквано налягане: ${v}`);
   assert.equal(seaPressure(null, 399.3, 12.2), null);
   assert.equal(seaPressure(966.4, null, 12.2), null);
+});
+
+test('isPlausibleReading отхвърля физически невъзможни стойности', () => {
+  assert.equal(
+    isPlausibleReading({ t: 12, rh: 50, pRaw: 966, pSea: 1013, pm25: 10, pm10: 20, cpm: 25 }),
+    true
+  );
+  assert.equal(
+    isPlausibleReading({ t: 41, rh: 0, pRaw: 1284, pSea: 1324, pm25: 0, pm10: null, cpm: 24 }),
+    false
+  );
+  assert.equal(
+    isPlausibleReading({ t: null, rh: null, pRaw: null, pSea: null, pm25: null, pm10: null, cpm: null }),
+    true
+  );
 });

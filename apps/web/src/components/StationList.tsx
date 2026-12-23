@@ -143,6 +143,7 @@ function StationCard({
             {node.location && node.location !== node.name ? ` · ${node.location}` : ''}
             {node.altitude != null ? ` · ${Math.round(node.altitude)} m` : ''}
             {node.uptime30 != null ? ` · ${Math.round(node.uptime30)}% 30d` : ''}
+            {node.suspect === 1 ? ` · ⚠ ${t('list.suspect')}` : ''}
           </p>
         </div>
         <button

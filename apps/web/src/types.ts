@@ -20,6 +20,7 @@ export interface ApiNode {
   pm10: number | null;
   cpm: number | null;
   active: number;
+  suspect: number;
 }
 
 export interface CameraInfo {

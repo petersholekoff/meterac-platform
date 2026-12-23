@@ -45,6 +45,7 @@ const bg: Dict = {
   'list.active': 'Активни (1ч)',
   'list.updated': 'Обновено',
   'list.empty': 'Няма намерени станции.',
+  'list.suspect': 'съмнителни данни',
 
   'detail.chart': 'Графика',
   'detail.raw5min': '5-мин данни',
@@ -68,6 +69,8 @@ const bg: Dict = {
   'detail.noRaw': 'няма изтеглен',
   'detail.downloaded': 'изтеглен {date}',
   'detail.downloadHint': 'изтегли с: npm run ingest -- backfill {id}',
+  'detail.suspect':
+    'Данните от станцията изглеждат невалидни (стойности извън физичните граници) — показват се както ги изпраща станцията.',
 
   'compare.title': 'Сравнение на станции',
   'compare.hint': 'Избери до {n} станции, за да сравниш една метрика.',
@@ -183,6 +186,7 @@ const en: Dict = {
   'list.active': 'Active (1h)',
   'list.updated': 'Updated',
   'list.empty': 'No stations found.',
+  'list.suspect': 'suspicious data',
 
   'detail.chart': 'Chart',
   'detail.raw5min': '5-min data',
@@ -206,6 +210,8 @@ const en: Dict = {
   'detail.noRaw': 'not downloaded',
   'detail.downloaded': 'downloaded {date}',
   'detail.downloadHint': 'download with: npm run ingest -- backfill {id}',
+  'detail.suspect':
+    'The station data looks invalid (values outside physical limits) — shown as reported by the station.',
 
   'compare.title': 'Station comparison',
   'compare.hint': 'Pick up to {n} stations to compare one metric.',

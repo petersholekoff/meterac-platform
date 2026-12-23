@@ -124,8 +124,13 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
         </button>
       </div>
 
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <Tile label={t('metric.t')} value={`${fmt1(node?.t)} °C`} color="#FF8A65" />
+      {node?.suspect === 1 && (
+        <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-500">
+          ⚠ {t('detail.suspect')}
+        </p>
+      )}
+
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">        <Tile label={t('metric.t')} value={`${fmt1(node?.t)} °C`} color="#FF8A65" />
         <Tile label={t('metric.dew')} value={`${fmt1(node?.dew)} °C`} color="#FACC15" />
         <Tile label={t('metric.p')} value={`${fmt1(node?.p_sea)} hPa`} color="#C084FC" />
         <Tile label={t('metric.p_raw')} value={`${fmt1(node?.p_raw)} hPa`} color="#C084FC" />
