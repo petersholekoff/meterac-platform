@@ -91,7 +91,7 @@ API-то има глобален rate limit (600 заявки/мин. на IP), 
 - cron обновява данните: current на 5 мин, daily в 02:15, камери на 6 ч
 - cron проверява за неуспешни backfill-и в 04:15 и ги повторя (`backfill-retry`; при липса на грешки не прави нищо)
 - Скрипт-обвивка: `scripts/cron-ingest.sh`
-- cron прави дневен backup на базата в 03:30 към `data/backups` (`scripts/backup-db.sh`): онлайн SQLite backup → локален `quick_check` → zstd архив + sha256, пази последните 7 дни
+- cron прави дневен backup на базата в 03:30 (`scripts/backup-db.sh`): онлайн SQLite backup → локален `quick_check` → zstd архив + sha256, пази последните 7 дни; целевата директория се задава с `METERAC_BACKUP_DIR` (може в gitignore-натия `data/backup.env`, който wrapper-ът зарежда)
 - cron проверява здравето на API-то на 15 мин (`scripts/health-check.sh`): `/api/health` проверява DB, свежестта на последния `current` ingest (≤15 мин, статус `ok`) и свободното място на диска; логва в `data/health.log` (при `METERAC_ALERT_WEBHOOK` праща и известие)
 
 ## Източници на данни

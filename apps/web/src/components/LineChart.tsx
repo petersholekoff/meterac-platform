@@ -1,5 +1,11 @@
-import * as echarts from 'echarts';
+import * as echarts from 'echarts/core';
+import { LineChart as EChartsLine } from 'echarts/charts';
+import { GridComponent, LegendComponent, TooltipComponent } from 'echarts/components';
+import { CanvasRenderer } from 'echarts/renderers';
+import type { EChartsType } from 'echarts/core';
 import { useEffect, useRef } from 'react';
+
+echarts.use([EChartsLine, GridComponent, LegendComponent, TooltipComponent, CanvasRenderer]);
 
 export interface ChartSeries {
   name: string;
@@ -17,7 +23,7 @@ interface Props {
 
 export function LineChart({ series, unit, decimals, showLegend = false, locale = 'bg-BG' }: Props) {
   const el = useRef<HTMLDivElement>(null);
-  const chart = useRef<echarts.ECharts | null>(null);
+  const chart = useRef<EChartsType | null>(null);
 
   useEffect(() => {
     if (!el.current) return;

@@ -1,15 +1,21 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import type { ApiNode, CameraInfo } from './types';
 import { fetchCameras, fetchNodes } from './api';
 import { StationList } from './components/StationList';
-import { StationDetail } from './components/StationDetail';
 import { CameraList } from './components/CameraList';
-import { MapView } from './components/MapView';
 import { AboutPage } from './components/AboutPage';
-import { ComparePage } from './components/ComparePage';
 import { MobileNav } from './components/MobileNav';
 import { goBack, navigate, useRoute } from './router';
 import { useI18n } from './i18n';
+
+// Тежките страници (Leaflet/ECharts) се зареждат при първо посещение.
+const StationDetail = lazy(() =>
+  import('./components/StationDetail').then((m) => ({ default: m.StationDetail }))
+);
+const MapView = lazy(() => import('./components/MapView').then((m) => ({ default: m.MapView })));
+const ComparePage = lazy(() =>
+  import('./components/ComparePage').then((m) => ({ default: m.ComparePage }))
+);
 
 const FAV_KEY = 'meterac-favorites';
 const THEME_KEY = 'meterac-theme';
@@ -138,46 +144,54 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-5 pb-24 sm:pb-5">
-        {route.page === 'node' ? (
-          <StationDetail
-            id={route.id}
-            favorite={favorites.includes(route.id)}
-            onStar={() => toggleFavorite(route.id)}
-            onBack={goBack}
-          />
-        ) : (
-          <>
-            <div className="mb-5 hidden flex-wrap rounded-xl border border-line/70 bg-alt p-1 sm:inline-flex">
-              {tabs.map((tab) => (
-                <SegButton
-                  key={tab.page}
-                  active={route.page === tab.page}
-                  onClick={() => navigate(tab.path)}
-                >
-                  {tab.label}
-                </SegButton>
-              ))}
+        <Suspense
+          fallback={
+            <div className="rounded-2xl border border-line/70 bg-card p-8 text-center text-sm text-subtle">
+              {t('common.loading')}
             </div>
+          }
+        >
+          {route.page === 'node' ? (
+            <StationDetail
+              id={route.id}
+              favorite={favorites.includes(route.id)}
+              onStar={() => toggleFavorite(route.id)}
+              onBack={goBack}
+            />
+          ) : (
+            <>
+              <div className="mb-5 hidden flex-wrap rounded-xl border border-line/70 bg-alt p-1 sm:inline-flex">
+                {tabs.map((tab) => (
+                  <SegButton
+                    key={tab.page}
+                    active={route.page === tab.page}
+                    onClick={() => navigate(tab.path)}
+                  >
+                    {tab.label}
+                  </SegButton>
+                ))}
+              </div>
 
-            {route.page === 'home' ? (
-              <StationList
-                nodes={nodes}
-                favorites={favorites}
-                error={error}
-                onToggleFavorite={toggleFavorite}
-                onSelect={(id) => navigate(`/node/${id}`)}
-              />
-            ) : route.page === 'cameras' ? (
-              <CameraList cameras={cameras} />
-            ) : route.page === 'map' ? (
-              <MapView nodes={nodes} onSelect={(id) => navigate(`/node/${id}`)} />
-            ) : route.page === 'compare' ? (
-              <ComparePage nodes={nodes} favorites={favorites} />
-            ) : (
-              <AboutPage />
-            )}
-          </>
-        )}
+              {route.page === 'home' ? (
+                <StationList
+                  nodes={nodes}
+                  favorites={favorites}
+                  error={error}
+                  onToggleFavorite={toggleFavorite}
+                  onSelect={(id) => navigate(`/node/${id}`)}
+                />
+              ) : route.page === 'cameras' ? (
+                <CameraList cameras={cameras} />
+              ) : route.page === 'map' ? (
+                <MapView nodes={nodes} onSelect={(id) => navigate(`/node/${id}`)} />
+              ) : route.page === 'compare' ? (
+                <ComparePage nodes={nodes} favorites={favorites} />
+              ) : (
+                <AboutPage />
+              )}
+            </>
+          )}
+        </Suspense>
       </main>
 
       {route.page !== 'node' && <MobileNav />}

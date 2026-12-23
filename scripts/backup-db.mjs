@@ -11,7 +11,7 @@
  *
  * Env:
  *   METERAC_DB            път до базата (по подразбиране data/meterac.db)
- *   METERAC_BACKUP_DIR    директория за бекъпи (по подразбиране data/backups)
+ *   METERAC_BACKUP_DIR    директория за бекъпи (по подразбиране data/backups; на практика се задава в data/backup.env)
  *   METERAC_BACKUP_KEEP   брой пазени архиви (по подразбиране 7)
  *   METERAC_BACKUP_WORK_DIR  локална междинна директория (по подразбиране data/backup-work)
  *   METERAC_BACKUP_LOG    път до лога (по подразбиране data/backup.log)
@@ -24,9 +24,7 @@ import Database from 'better-sqlite3';
 import { defaultDbPath, defaultDataDir } from '@meterac/core';
 
 const dbPath = process.env.METERAC_DB || defaultDbPath;
-const backupDir =
-  process.env.METERAC_BACKUP_DIR ||
-  'data/backups';
+const backupDir = process.env.METERAC_BACKUP_DIR || path.join(defaultDataDir, 'backups');
 const keep = Math.max(1, Number(process.env.METERAC_BACKUP_KEEP) || 7);
 const logFile = process.env.METERAC_BACKUP_LOG || path.join(defaultDataDir, 'backup.log');
 const workDir = process.env.METERAC_BACKUP_WORK_DIR || path.join(defaultDataDir, 'backup-work');
