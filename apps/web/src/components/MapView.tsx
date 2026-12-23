@@ -71,6 +71,27 @@ export function MapView({ nodes, onSelect }: Props) {
       const field = renderTemperatureField(nodes);
       if (field) {
         overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
+
+        const label = (p: { lat: number; lon: number }, html: string, width: number) =>
+          L.marker([p.lat, p.lon], {
+            interactive: false,
+            icon: L.divIcon({
+              className: '',
+              html,
+              iconSize: [width, 18],
+              iconAnchor: [width / 2, 9]
+            })
+          }).addTo(l);
+
+        const pill = (bg: string, text: string, border = '1px solid rgba(255,255,255,.2)') =>
+          `<span style="display:block;text-align:center;font:700 10px/16px Inter,system-ui;color:#fff;background:${bg};border:${border};border-radius:999px">${text}</span>`;
+
+        for (const g of field.grid) {
+          if (g === field.min || g === field.max) continue;
+          label(g, pill('rgba(11,13,18,.68)', `${Math.round(g.t)}°`), 34);
+        }
+        label(field.max, pill('#DC2626', `▲ ${Math.round(field.max.t)}°`), 58);
+        label(field.min, pill('#2563EB', `▼ ${Math.round(field.min.t)}°`), 58);
       }
       return;
     }

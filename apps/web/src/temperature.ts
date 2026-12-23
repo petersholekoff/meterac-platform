@@ -1,9 +1,18 @@
 import type { ApiNode } from './types';
 
+export interface TempPoint {
+  lat: number;
+  lon: number;
+  t: number;
+}
+
 export interface TempField {
   url: string;
   bounds: [[number, number], [number, number]];
   count: number;
+  min: TempPoint;
+  max: TempPoint;
+  grid: TempPoint[];
 }
 
 // Обхват около България.
@@ -89,6 +98,9 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
   const img = ctx.createImageData(W, H);
   const [[minLat, minLon], [maxLat, maxLon]] = FIELD_BOUNDS;
   const cosLat = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
+  const GRID = 70;
+  const OFFSET = 35;
+  const grid: TempPoint[] = [];
 
   for (let y = 0; y < H; y++) {
     const lat = maxLat - (y / (H - 1)) * (maxLat - minLat);
@@ -104,7 +116,11 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
         wSum += w;
         vSum += w * p.t;
       }
-      const [r, g, b] = tempRgb(vSum / wSum);
+      const v = vSum / wSum;
+      if ((x - OFFSET) % GRID === 0 && (y - OFFSET) % GRID === 0) {
+        grid.push({ lat, lon, t: Math.round(v * 10) / 10 });
+      }
+      const [r, g, b] = tempRgb(v);
       const i = (y * W + x) * 4;
       img.data[i] = r;
       img.data[i + 1] = g;
@@ -113,6 +129,14 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
     }
   }
 
+  if (!grid.length) return null;
+  let min = grid[0];
+  let max = grid[0];
+  for (const p of grid) {
+    if (p.t < min.t) min = p;
+    if (p.t > max.t) max = p;
+  }
+
   ctx.putImageData(img, 0, 0);
-  return { url: canvas.toDataURL('image/png'), bounds: FIELD_BOUNDS, count: pts.length };
+  return { url: canvas.toDataURL('image/png'), bounds: FIELD_BOUNDS, count: pts.length, min, max, grid };
 }
