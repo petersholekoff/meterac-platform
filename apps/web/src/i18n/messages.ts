@@ -109,6 +109,7 @@ const bg: Dict = {
   'timelapse.loading': 'Зареждане на последните 24 часа…',
   'timelapse.play': 'Пусни',
   'timelapse.pause': 'Пауза',
+  'timelapse.refresh': 'Обнови данните',
 
   'about.title': 'За METER.AC',
   'about.intro':
@@ -263,6 +264,7 @@ const en: Dict = {
   'timelapse.loading': 'Loading the last 24 hours…',
   'timelapse.play': 'Play',
   'timelapse.pause': 'Pause',
+  'timelapse.refresh': 'Refresh data',
 
   'about.title': 'About METER.AC',
   'about.intro':

@@ -118,6 +118,11 @@ export function MapView({ nodes, onSelect }: Props) {
     setTl(null);
     setTlIndex(0);
   };
+  const refreshTimelapse = () => {
+    tlCache.current.clear();
+    setTl(null);
+    setTlIndex(0);
+  };
   const def = fieldDef(fieldMetric);
 
   useEffect(() => {
@@ -369,7 +374,10 @@ export function MapView({ nodes, onSelect }: Props) {
           ).map((item) => (
             <button
               key={item.key}
-              onClick={() => setMode(item.key)}
+              onClick={() => {
+                if (item.key === 'timelapse' && mode !== 'timelapse') refreshTimelapse();
+                setMode(item.key);
+              }}
               className={`rounded-md px-2 py-1 font-semibold transition ${
                 mode === item.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
               }`}
@@ -458,7 +466,15 @@ export function MapView({ nodes, onSelect }: Props) {
                   {playing ? '⏸' : '▶'}
                 </button>
                 <div className="text-lg font-bold tabular-nums">{fmtFrame(frameTs)}</div>
-                <div className="ml-auto flex gap-1">
+                <div className="ml-auto flex items-center gap-1">
+                  <button
+                    onClick={refreshTimelapse}
+                    className="rounded-lg border border-line/70 bg-alt px-2 py-1 text-xs font-semibold text-muted transition hover:text-ink"
+                    aria-label={t('timelapse.refresh')}
+                    title={t('timelapse.refresh')}
+                  >
+                    ↻
+                  </button>
                   {[1, 2, 4].map((s) => (
                     <button
                       key={s}
