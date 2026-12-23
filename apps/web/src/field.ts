@@ -1,16 +1,17 @@
 import type { ApiNode } from './types';
 
-export interface TempPoint {
+export interface FieldPoint {
   lat: number;
   lon: number;
-  t: number;
+  v: number;
 }
 
-export interface TempField {
-  url: string;
-  bounds: [[number, number], [number, number]];
-  count: number;
-  cities: (TempPoint & { name: string })[];
+export interface FieldDef {
+  key: string;
+  unit: string;
+  min: number;
+  max: number;
+  stops: { v: number; c: [number, number, number] }[];
 }
 
 // Точни граници на България (от bg-oblasti.geojson).
@@ -19,26 +20,91 @@ export const BULGARIA_BOUNDS: [[number, number], [number, number]] = [
   [44.21, 28.61]
 ];
 
-export const TEMP_MIN = -15;
-export const TEMP_MAX = 40;
-
-// Фиксирана скала (важна за таймлапс - цветовете да не скачат между кадрите).
-const STOPS: { t: number; c: [number, number, number] }[] = [
-  { t: -15, c: [37, 99, 235] },
-  { t: -5, c: [34, 211, 238] },
-  { t: 5, c: [52, 211, 153] },
-  { t: 15, c: [250, 204, 21] },
-  { t: 25, c: [251, 146, 60] },
-  { t: 35, c: [239, 68, 68] }
+export const FIELD_DEFS: FieldDef[] = [
+  {
+    key: 't',
+    unit: '°C',
+    min: -15,
+    max: 40,
+    stops: [
+      { v: -15, c: [37, 99, 235] },
+      { v: -5, c: [34, 211, 238] },
+      { v: 5, c: [52, 211, 153] },
+      { v: 15, c: [250, 204, 21] },
+      { v: 25, c: [251, 146, 60] },
+      { v: 35, c: [239, 68, 68] }
+    ]
+  },
+  {
+    key: 'rh',
+    unit: '%',
+    min: 0,
+    max: 100,
+    stops: [
+      { v: 0, c: [217, 119, 6] },
+      { v: 30, c: [250, 204, 21] },
+      { v: 50, c: [163, 230, 53] },
+      { v: 70, c: [52, 211, 153] },
+      { v: 85, c: [34, 211, 238] },
+      { v: 100, c: [59, 130, 246] }
+    ]
+  },
+  {
+    key: 'p',
+    unit: 'hPa',
+    min: 980,
+    max: 1040,
+    stops: [
+      { v: 980, c: [59, 130, 246] },
+      { v: 995, c: [34, 211, 238] },
+      { v: 1005, c: [163, 230, 53] },
+      { v: 1015, c: [250, 204, 21] },
+      { v: 1025, c: [251, 146, 60] },
+      { v: 1040, c: [239, 68, 68] }
+    ]
+  },
+  {
+    key: 'pm25',
+    unit: 'µg/m³',
+    min: 0,
+    max: 150,
+    stops: [
+      { v: 0, c: [52, 211, 153] },
+      { v: 10, c: [163, 230, 53] },
+      { v: 20, c: [250, 204, 21] },
+      { v: 25, c: [251, 146, 60] },
+      { v: 50, c: [248, 113, 113] },
+      { v: 75, c: [192, 132, 252] },
+      { v: 150, c: [220, 38, 38] }
+    ]
+  },
+  {
+    key: 'cpm',
+    unit: 'CPM',
+    min: 0,
+    max: 60,
+    stops: [
+      { v: 0, c: [52, 211, 153] },
+      { v: 15, c: [163, 230, 53] },
+      { v: 25, c: [250, 204, 21] },
+      { v: 35, c: [251, 146, 60] },
+      { v: 45, c: [248, 113, 113] },
+      { v: 60, c: [220, 38, 38] }
+    ]
+  }
 ];
 
-export function tempRgb(t: number): [number, number, number] {
-  const v = Math.max(TEMP_MIN, Math.min(TEMP_MAX, t));
+export const fieldDef = (key: string): FieldDef =>
+  FIELD_DEFS.find((d) => d.key === key) ?? FIELD_DEFS[0];
+
+export function fieldRgb(def: FieldDef, value: number): [number, number, number] {
+  const v = Math.max(def.min, Math.min(def.max, value));
+  const stops = def.stops;
   let i = 0;
-  while (i < STOPS.length - 2 && v > STOPS[i + 1].t) i++;
-  const a = STOPS[i];
-  const b = STOPS[i + 1];
-  const k = Math.max(0, Math.min(1, (v - a.t) / (b.t - a.t)));
+  while (i < stops.length - 2 && v > stops[i + 1].v) i++;
+  const a = stops[i];
+  const b = stops[i + 1];
+  const k = Math.max(0, Math.min(1, (v - a.v) / (b.v - a.v)));
   return [
     Math.round(a.c[0] + (b.c[0] - a.c[0]) * k),
     Math.round(a.c[1] + (b.c[1] - a.c[1]) * k),
@@ -46,15 +112,11 @@ export function tempRgb(t: number): [number, number, number] {
   ];
 }
 
-export function tempColor(t: number): string {
-  const [r, g, b] = tempRgb(t);
-  return `rgb(${r},${g},${b})`;
-}
-
-export function tempGradientCss(): string {
-  const steps = Array.from({ length: 11 }, (_, i) =>
-    tempColor(TEMP_MIN + ((TEMP_MAX - TEMP_MIN) * i) / 10)
-  );
+export function fieldGradientCss(def: FieldDef): string {
+  const steps = Array.from({ length: 11 }, (_, i) => {
+    const [r, g, b] = fieldRgb(def, def.min + ((def.max - def.min) * i) / 10);
+    return `rgb(${r},${g},${b})`;
+  });
   return `linear-gradient(to right, ${steps.join(', ')})`;
 }
 
@@ -89,49 +151,55 @@ export const CITIES: { name: string; lat: number; lon: number }[] = [
   { name: 'Кюстендил', lat: 42.2833, lon: 22.6833 }
 ];
 
+export function metricValue(n: ApiNode, key: string): number | null {
+  switch (key) {
+    case 't':
+      return n.t;
+    case 'rh':
+      return n.rh;
+    case 'p':
+      return n.p_sea;
+    case 'pm25':
+      return n.pm25;
+    case 'cpm':
+      return n.cpm;
+    default:
+      return null;
+  }
+}
+
 /**
- * Станция, която може да участва в температурното поле:
- * активна (до 1 час), без съмнителни стойности и с валидна температура.
+ * Станция, която може да участва в полето:
+ * активна (до 1 час), без съмнителни стойности, с координати и стойност.
  */
-export function usableForField(
-  n: ApiNode
-): n is ApiNode & { lat: number; lon: number; t: number } {
+export function usableForField(n: ApiNode, key: string): boolean {
   return (
     n.active === 1 &&
     n.suspect !== 1 &&
     n.lat != null &&
     n.lon != null &&
-    n.t != null &&
-    n.t > -45 &&
-    n.t < 60
+    metricValue(n, key) != null
   );
 }
 
-/**
- * Температурно поле чрез inverse distance weighting (IDW, power 2)
- * за подадения географски обхват (обикновено видимата част на картата).
- */
-export function renderTemperatureField(
-  nodes: ApiNode[],
-  bounds: [[number, number], [number, number]],
-  outline?: GeoJSON.Polygon | GeoJSON.MultiPolygon | null
-): TempField | null {
-  const pts: TempPoint[] = nodes
-    .filter(usableForField)
-    .map((n) => ({ lat: n.lat, lon: n.lon, t: n.t }));
-  return renderFieldFromPoints(pts, bounds, outline);
+export interface FieldImage {
+  url: string;
+  bounds: [[number, number], [number, number]];
+  cities: (FieldPoint & { name: string })[];
 }
 
 /**
- * Температурно поле от готови точки (ползва се и за таймлапс кадри).
+ * Интерполирано поле чрез inverse distance weighting (IDW, power 2)
+ * за подадения географски обхват, изрязано по границата на България.
  */
-export function renderFieldFromPoints(
-  pts: TempPoint[],
+export function renderField(
+  points: FieldPoint[],
   bounds: [[number, number], [number, number]],
+  def: FieldDef,
   outline?: GeoJSON.Polygon | GeoJSON.MultiPolygon | null,
   maxWidth = 480
-): TempField | null {
-  if (pts.length < 3) return null;
+): FieldImage | null {
+  if (points.length < 3) return null;
 
   const [[minLat, minLon], [maxLat, maxLon]] = bounds;
   const latSpan = maxLat - minLat;
@@ -158,13 +226,13 @@ export function renderFieldFromPoints(
   const idwAt = (lat: number, lon: number): number => {
     let wSum = 0;
     let vSum = 0;
-    for (const p of pts) {
+    for (const p of points) {
       const dx = (p.lon - lon) * cosLat;
       const dy = p.lat - lat;
       const d2 = dx * dx + dy * dy + 1e-4;
       const w = 1 / d2;
       wSum += w;
-      vSum += w * p.t;
+      vSum += w * p.v;
     }
     return vSum / wSum;
   };
@@ -181,7 +249,7 @@ export function renderFieldFromPoints(
     const lat = invMercY(yTop - (y / (H - 1)) * (yTop - yBottom));
     for (let x = 0; x < W; x++) {
       const lon = minLon + (x / (W - 1)) * lonSpan;
-      const [r, g, b] = tempRgb(idwAt(lat, lon));
+      const [r, g, b] = fieldRgb(def, idwAt(lat, lon));
       const i = (y * W + x) * 4;
       img.data[i] = r;
       img.data[i + 1] = g;
@@ -201,8 +269,7 @@ export function renderFieldFromPoints(
     ctx.drawImage(off, 0, 0);
     ctx.globalCompositeOperation = 'destination-in';
     ctx.beginPath();
-    const polygons =
-      outline.type === 'Polygon' ? [outline.coordinates] : outline.coordinates;
+    const polygons = outline.type === 'Polygon' ? [outline.coordinates] : outline.coordinates;
     for (const poly of polygons) {
       for (const ring of poly) {
         ring.forEach(([lon, lat], i) => {
@@ -220,7 +287,10 @@ export function renderFieldFromPoints(
 
   const cities = CITIES.filter(
     (c) => c.lat >= minLat && c.lat <= maxLat && c.lon >= minLon && c.lon <= maxLon
-  ).map((c) => ({ ...c, t: Math.round(idwAt(c.lat, c.lon) * 10) / 10 }));
+  ).map((c) => ({
+    ...c,
+    v: Math.round(idwAt(c.lat, c.lon) * 10) / 10
+  }));
 
-  return { url: canvas.toDataURL('image/png'), bounds, count: pts.length, cities };
+  return { url: canvas.toDataURL('image/png'), bounds, cities };
 }

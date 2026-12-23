@@ -7,15 +7,15 @@ import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
 import {
   BULGARIA_BOUNDS,
-  renderFieldFromPoints,
-  renderTemperatureField,
-  tempGradientCss,
+  fieldDef,
+  fieldGradientCss,
+  FIELD_DEFS,
+  metricValue,
+  renderField,
   usableForField,
-  TEMP_MAX,
-  TEMP_MIN,
-  type TempField,
-  type TempPoint
-} from '../temperature';
+  type FieldImage,
+  type FieldPoint
+} from '../field';
 
 interface Props {
   nodes: ApiNode[];
@@ -105,10 +105,20 @@ export function MapView({ nodes, onSelect }: Props) {
   const [tlIndex, setTlIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
-  const tlCache = useRef(new Map<number, TempField>());
+  const [fieldMetric, setFieldMetric] = useState('t');
+  const tlCache = useRef(new Map<string, FieldImage>());
   const modeRef = useRef(mode);
   modeRef.current = mode;
   onSelectRef.current = onSelect;
+
+  const changeMetric = (key: string) => {
+    if (key === fieldMetric) return;
+    setFieldMetric(key);
+    tlCache.current.clear();
+    setTl(null);
+    setTlIndex(0);
+  };
+  const def = fieldDef(fieldMetric);
 
   useEffect(() => {
     if (!el.current || map.current) return;
@@ -210,7 +220,7 @@ export function MapView({ nodes, onSelect }: Props) {
   useEffect(() => {
     if (mode !== 'timelapse' || tl) return;
     let cancelled = false;
-    fetchTimelapse(24)
+    fetchTimelapse(24, fieldMetric)
       .then((d) => {
         if (cancelled) return;
         tlCache.current.clear();
@@ -222,7 +232,7 @@ export function MapView({ nodes, onSelect }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [mode, tl]);
+  }, [mode, tl, fieldMetric]);
 
   // Възпроизвеждане.
   useEffect(() => {
@@ -288,24 +298,32 @@ export function MapView({ nodes, onSelect }: Props) {
       return;
     }
 
-    let field: TempField | null = null;
+    let field: FieldImage | null = null;
     if (mode === 'temp') {
-      field = renderTemperatureField(nodes, viewportBounds(m), outline.current);
+      const pts: FieldPoint[] = nodes
+        .filter((n) => usableForField(n, fieldMetric))
+        .map((n) => ({
+          lat: n.lat as number,
+          lon: n.lon as number,
+          v: metricValue(n, fieldMetric) as number
+        }));
+      field = renderField(pts, viewportBounds(m), def, outline.current);
     } else if (tl && tl.frames.length) {
-      const cached = tlCache.current.get(tlIndex);
+      const cacheKey = `${fieldMetric}:${tlIndex}`;
+      const cached = tlCache.current.get(cacheKey);
       if (cached) {
         field = cached;
       } else {
         const frame = tl.frames[tlIndex] ?? tl.frames[0];
-        const pts: TempPoint[] = [];
+        const pts: FieldPoint[] = [];
         tl.stations.forEach((s, j) => {
           const v = frame.values[j];
-          if (v != null) pts.push({ lat: s.lat, lon: s.lon, t: v });
+          if (v != null) pts.push({ lat: s.lat, lon: s.lon, v });
         });
-        field = renderFieldFromPoints(pts, viewportBounds(m), outline.current, 320);
+        field = renderField(pts, viewportBounds(m), def, outline.current, 320);
         if (field) {
           if (tlCache.current.size > 160) tlCache.current.clear();
-          tlCache.current.set(tlIndex, field);
+          tlCache.current.set(cacheKey, field);
         }
       }
     }
@@ -313,10 +331,10 @@ export function MapView({ nodes, onSelect }: Props) {
 
     overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
     for (const c of field.cities) {
-      L.marker([c.lat, c.lon], { interactive: false, icon: labelIcon(`${Math.round(c.t)}°`) }).addTo(l);
+      L.marker([c.lat, c.lon], { interactive: false, icon: labelIcon(`${Math.round(c.v)}°`) }).addTo(l);
     }
     regions.current?.bringToFront();
-  }, [nodes, filter, t, mode, dataVersion, tlIndex, tl, moveTick]);
+  }, [nodes, filter, t, mode, dataVersion, tlIndex, tl, moveTick, fieldMetric]);
 
   const frameTs = tl?.frames[tlIndex]?.ts;
   const fmtFrame = (ts?: number) =>
@@ -343,7 +361,7 @@ export function MapView({ nodes, onSelect }: Props) {
           {(
             [
               { key: 'stations', label: t('map.layerStations') },
-              { key: 'temp', label: t('map.layerTemp') },
+              { key: 'temp', label: t('map.layerField') },
               { key: 'timelapse', label: t('map.layerTimelapse') }
             ] as const
           ).map((item) => (
@@ -358,6 +376,21 @@ export function MapView({ nodes, onSelect }: Props) {
             </button>
           ))}
         </div>
+        {mode !== 'stations' && (
+          <div className="flex flex-wrap justify-end gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
+            {FIELD_DEFS.map((d) => (
+              <button
+                key={d.key}
+                onClick={() => changeMetric(d.key)}
+                className={`rounded-md px-2 py-1 font-semibold transition ${
+                  fieldMetric === d.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
+                }`}
+              >
+                {t('metric.' + d.key)}
+              </button>
+            ))}
+          </div>
+        )}
         {mode === 'stations' && (
           <div className="flex flex-wrap gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
             {FILTERS.map((f) => {
@@ -392,14 +425,16 @@ export function MapView({ nodes, onSelect }: Props) {
       ) : (
         <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
           <div className="flex items-center justify-between gap-2">
-            <span>{TEMP_MIN} °C</span>
-            <span>{TEMP_MAX} °C</span>
+            <span>{def.min} {def.unit}</span>
+            <span>{def.max} {def.unit}</span>
           </div>
-          <div className="mt-1 h-2 w-44 rounded-full" style={{ background: tempGradientCss() }} />
+          <div className="mt-1 h-2 w-44 rounded-full" style={{ background: fieldGradientCss(def) }} />
           <p className="mt-1 text-[10px] text-subtle">
             {mode === 'timelapse'
               ? fmtFrame(frameTs)
-              : t('map.tempNote', { n: nodes.filter(usableForField).length })}
+              : t('map.fieldNote', {
+                  n: nodes.filter((n) => usableForField(n, fieldMetric)).length
+                })}
           </p>
         </div>
       )}

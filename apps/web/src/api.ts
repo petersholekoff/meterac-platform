@@ -15,7 +15,8 @@ export const fetchSummary = () => apiGet<Summary>('/summary');
 export const fetchQuality = (id: string, from: number, to: number) =>
   apiGet<Quality>(`/nodes/${id}/quality?from=${from}&to=${to}`);
 
-export const fetchTimelapse = (hours = 24) => apiGet<Timelapse>(`/timelapse?hours=${hours}`);
+export const fetchTimelapse = (hours = 24, metric = 't') =>
+  apiGet<Timelapse>(`/timelapse?hours=${hours}&metric=${metric}`);
 
 export const fetchNode = (id: string) => apiGet<NodeDetail>(`/nodes/${id}`);
 
