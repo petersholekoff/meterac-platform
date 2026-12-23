@@ -13,6 +13,8 @@ const bg: Dict = {
 
   'common.back': 'Назад',
   'common.loading': 'Зареждане…',
+  'common.retry': 'Опитай пак',
+  'common.error': 'Грешка',
   'common.noData': 'Няма данни за периода.',
   'common.favoriteAdd': 'Добави в любими',
   'common.favoriteRemove': 'Премахни от любими',
@@ -73,12 +75,14 @@ const bg: Dict = {
   'detail.downloadHint': 'изтегли с: npm run ingest -- backfill {id}',
   'detail.suspect':
     'Данните от станцията изглеждат невалидни (стойности извън физичните граници) — показват се както ги изпраща станцията.',
+  'flag.range': 'стойности извън граници',
   'flag.dew': 'оросяване > T',
   'flag.pressure': 'налягане',
   'flag.jump': 'скок',
   'flag.stuck': 'заседнал сензор',
   'flag.pm': 'PM10 < PM2.5',
   'flag.spatial': 'пространствен outlier',
+  'flag.temp_outlier': 'температурен outlier',
   'flag.cpm': 'радиация',
   'flag.pmHigh': 'PM твърде високо',
 
@@ -111,6 +115,7 @@ const bg: Dict = {
   'timelapse.play': 'Пусни',
   'timelapse.pause': 'Пауза',
   'timelapse.refresh': 'Обнови данните',
+  'timelapse.error': 'Грешка при зареждане на таймлапса.',
 
   'about.title': 'За METER.AC',
   'about.intro':
@@ -169,6 +174,8 @@ const en: Dict = {
 
   'common.back': 'Back',
   'common.loading': 'Loading…',
+  'common.retry': 'Retry',
+  'common.error': 'Error',
   'common.noData': 'No data for this period.',
   'common.favoriteAdd': 'Add to favorites',
   'common.favoriteRemove': 'Remove from favorites',
@@ -229,12 +236,14 @@ const en: Dict = {
   'detail.downloadHint': 'download with: npm run ingest -- backfill {id}',
   'detail.suspect':
     'The station data looks invalid (values outside physical limits) — shown as reported by the station.',
+  'flag.range': 'out of range',
   'flag.dew': 'dew > T',
   'flag.pressure': 'pressure',
   'flag.jump': 'jump',
   'flag.stuck': 'stuck sensor',
   'flag.pm': 'PM10 < PM2.5',
   'flag.spatial': 'spatial outlier',
+  'flag.temp_outlier': 'temperature outlier',
   'flag.cpm': 'radiation',
   'flag.pmHigh': 'PM too high',
 
@@ -267,6 +276,7 @@ const en: Dict = {
   'timelapse.play': 'Play',
   'timelapse.pause': 'Pause',
   'timelapse.refresh': 'Refresh data',
+  'timelapse.error': 'Failed to load timelapse.',
 
   'about.title': 'About METER.AC',
   'about.intro':

@@ -49,6 +49,9 @@ const recentStmt = db.prepare(`
 `);
 
 const FRESH_WINDOW_MS = 3600_000;
+const ENRICH_TTL_MS = 60_000;
+let enrichedCache = { at: 0, median: null, rows: [] };
+
 const withFreshness = (row) => ({
   ...row,
   active: row.last_ts != null && Date.now() - row.last_ts <= FRESH_WINDOW_MS ? 1 : 0,
@@ -138,9 +141,13 @@ function downsample(points, maxPoints = 1600) {
   return out;
 }
 
-app.get('/api/summary', async () => {
+const withShortCache = (reply, sec = 30) =>
+  reply.header('Cache-Control', `public, max-age=${sec}, stale-while-revalidate=60`);
+
+app.get('/api/summary', async (_req, reply) => {
   const nodes = summaryStmt.get();
   const active = activeCountStmt.get(Date.now() - FRESH_WINDOW_MS);
+  withShortCache(reply, 30);
   return {
     nodes: nodes.n,
     online: nodes.online ?? 0,
@@ -150,13 +157,17 @@ app.get('/api/summary', async () => {
   };
 });
 
-app.get('/api/nodes', async () => enrichedNodes().rows);
+app.get('/api/nodes', async (_req, reply) => {
+  withShortCache(reply, 30);
+  return enrichedNodes().rows;
+});
 
 /**
  * Станции + изчислени флагове: свежест, физически невалидни стойности
  * и температурни отклонения спрямо медианата на активната мрежа.
  */
 function enrichedNodes() {
+  if (enrichedCache.at && Date.now() - enrichedCache.at < ENRICH_TTL_MS) return enrichedCache;
   const base = nodesStmt.all().map(withFreshness);
   const temps = base
     .filter((r) => r.active === 1 && r.suspect === 0 && r.t != null)
@@ -221,14 +232,18 @@ function enrichedNodes() {
     if (res != null && Math.abs(res) > spatialLimit) flags.unshift('spatial');
     if (r.cpm != null && r.cpm > cpmLimit) flags.push('cpm');
     if (r.pm25 != null && r.pm25 > pmLimit) flags.push('pmHigh');
+    if (outlier) flags.push('temp_outlier');
+    if (r.suspect === 1) flags.unshift('range');
+    const uniq = [...new Set(flags)];
     return {
       ...r,
       temp_outlier: outlier,
-      quality_flags: flags,
-      suspect: r.suspect === 1 || outlier === 1 || flags.length ? 1 : 0
+      quality_flags: uniq,
+      suspect: r.suspect === 1 || outlier === 1 || uniq.length ? 1 : 0
     };
   });
-  return { median, rows };
+  enrichedCache = { at: Date.now(), median, rows };
+  return enrichedCache;
 }
 
 /**
@@ -246,6 +261,9 @@ function extraFlags(row) {
     if (expected != null && Math.abs(row.p_sea - expected) > 10) flags.push('pressure');
   }
 
+  // Скок/заседнал сензор проверяваме само за активни станции.
+  if (row.active !== 1) return flags;
+
   const prev = prevReadingStmt.get(row.id);
   if (prev && row.last_ts != null && row.last_ts - prev.ts <= 10 * 60_000) {
     if (row.t != null && prev.t != null && Math.abs(row.t - prev.t) > 8) flags.push('jump');
@@ -258,7 +276,8 @@ function extraFlags(row) {
     const sameT = recent.every((x) => x.t === recent[0].t);
     const sameRH = recent.every((x) => x.rh === recent[0].rh);
     const span = recent[0].ts - recent[recent.length - 1].ts;
-    if (sameT && sameRH && span >= 45 * 60_000) flags.push('stuck');
+    const hasValues = recent[0].t != null && recent[0].rh != null;
+    if (hasValues && sameT && sameRH && span >= 45 * 60_000) flags.push('stuck');
   }
 
   if (row.pm10 != null && row.pm25 != null && row.pm10 < row.pm25) flags.push('pm');
@@ -266,18 +285,20 @@ function extraFlags(row) {
   return [...new Set(flags)];
 }
 
-app.get('/api/cameras', async () =>
-  camerasStmt.all().map((c) => ({
+app.get('/api/cameras', async (_req, reply) => {
+  withShortCache(reply, 300);
+  return camerasStmt.all().map((c) => ({
     ...c,
     video_url: `https://meter.ac/gs/nodes/${c.node_id}/snap-video-last-1d.mp4`,
     snap_url: `https://meter.ac/gs/nodes/${c.node_id}/snap.jpg`
-  }))
-);
+  }));
+});
 
 app.get('/api/nodes/:id', async (req, reply) => {
   const id = req.params.id;
   const node = enrichedNodes().rows.find((r) => r.id === id);
   if (!node) return reply.code(404).send({ error: 'not found' });
+  withShortCache(reply, 30);
   return {
     ...node,
     backfill: backfillStmt.get(id) ?? null,
@@ -315,16 +336,30 @@ app.get('/api/timelapse', async (req, reply) => {
     )
     .all()
     .filter((s) => !suspectIds.has(s.id));
+  const stationIds = new Set(stations.map((s) => s.id));
 
-  const stmt = db.prepare(
-    `SELECT ts, ${col} AS v FROM readings
-     WHERE node_id = ? AND ts BETWEEN ? AND ? AND ${col} IS NOT NULL
-       AND ${col} BETWEEN ${vMin} AND ${vMax}
-     ORDER BY ts`
-  );
+  const rows = db
+    .prepare(
+      `SELECT node_id, ts, ${col} AS v FROM readings
+       WHERE ts BETWEEN ? AND ? AND ${col} IS NOT NULL
+         AND ${col} BETWEEN ${vMin} AND ${vMax}
+       ORDER BY node_id, ts`
+    )
+    .all(from - tol, to);
+
+  const byNode = new Map();
+  for (const r of rows) {
+    if (!stationIds.has(r.node_id)) continue;
+    let arr = byNode.get(r.node_id);
+    if (!arr) {
+      arr = [];
+      byNode.set(r.node_id, arr);
+    }
+    arr.push(r);
+  }
 
   const series = stations.map((s) => ({
-    rows: stmt.all(s.id, from - tol, to),
+    rows: byNode.get(s.id) ?? [],
     i: 0,
     last: null,
     lastTs: null
@@ -343,10 +378,11 @@ app.get('/api/timelapse', async (req, reply) => {
     frames.push({ ts, values });
   }
 
+  withShortCache(reply, 60);
   return { from: start, to, step, stations, frames };
 });
 
-app.get('/api/nodes/:id/quality', async (req) => {
+app.get('/api/nodes/:id/quality', async (req, reply) => {
   const id = req.params.id;
   const to = Number(req.query.to) || Date.now();
   const from = Number(req.query.from) || to - 30 * 24 * 3600_000;
@@ -360,6 +396,7 @@ app.get('/api/nodes/:id/quality', async (req) => {
   const expectedRaw = Math.max(1, Math.floor((to - from) / 300_000) + 1);
   const expectedDaily = Math.max(1, Math.round((to - from) / 86_400_000));
 
+  withShortCache(reply, 60);
   return {
     nodeId: id,
     from,
@@ -422,6 +459,7 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
   }
 
   const points = rows.map((r) => [resolution === 'daily' ? Date.parse(r.date) : r.ts, r.v]);
+  withShortCache(reply, 60);
   return { nodeId: id, metric, resolution, points: downsample(points) };
 });
 

@@ -10,6 +10,7 @@ import {
   fieldDef,
   fieldGradientCss,
   FIELD_DEFS,
+  formatFieldValue,
   metricValue,
   renderField,
   usableForField,
@@ -102,11 +103,13 @@ export function MapView({ nodes, onSelect }: Props) {
   const [dataVersion, setDataVersion] = useState(0);
   const [moveTick, setMoveTick] = useState(0);
   const [tl, setTl] = useState<Timelapse | null>(null);
+  const [tlError, setTlError] = useState(false);
   const [tlIndex, setTlIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [fieldMetric, setFieldMetric] = useState('t');
   const tlCache = useRef(new Map<string, FieldImage>());
+  const moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const modeRef = useRef(mode);
   modeRef.current = mode;
   onSelectRef.current = onSelect;
@@ -114,12 +117,14 @@ export function MapView({ nodes, onSelect }: Props) {
   const changeMetric = (key: string) => {
     if (key === fieldMetric) return;
     setFieldMetric(key);
+    setTlError(false);
     tlCache.current.clear();
     setTl(null);
     setTlIndex(0);
   };
   const refreshTimelapse = () => {
     tlCache.current.clear();
+    setTlError(false);
     setTl(null);
     setTlIndex(0);
   };
@@ -160,10 +165,14 @@ export function MapView({ nodes, onSelect }: Props) {
     const onMove = () => {
       // Изгледът се промени - кешираните кадри вече не са валидни.
       tlCache.current.clear();
-      if (modeRef.current !== 'stations') setMoveTick((v) => v + 1);
+      if (modeRef.current !== 'stations') {
+        if (moveTimer.current) clearTimeout(moveTimer.current);
+        moveTimer.current = setTimeout(() => setMoveTick((v) => v + 1), 150);
+      }
     };
     m.on('moveend zoomend resize', onMove);
     return () => {
+      if (moveTimer.current) clearTimeout(moveTimer.current);
       m.off('moveend zoomend resize', onMove);
     };
   }, []);
@@ -226,18 +235,23 @@ export function MapView({ nodes, onSelect }: Props) {
   // Таймлапс данните се теглят при първо отваряне.
   useEffect(() => {
     if (mode !== 'timelapse' || tl) return;
-    let cancelled = false;
-    fetchTimelapse(24, fieldMetric)
+    const ac = new AbortController();
+    setTlError(false);
+    fetchTimelapse(24, fieldMetric, ac.signal, true)
       .then((d) => {
-        if (cancelled) return;
+        if (ac.signal.aborted) return;
         tlCache.current.clear();
         setTl(d);
         setTlIndex(0);
         setPlaying(true);
       })
-      .catch(() => {});
+      .catch((e: unknown) => {
+        if (ac.signal.aborted) return;
+        console.error('timelapse fetch failed', e);
+        setTlError(true);
+      });
     return () => {
-      cancelled = true;
+      ac.abort();
     };
   }, [mode, tl, fieldMetric]);
 
@@ -338,7 +352,7 @@ export function MapView({ nodes, onSelect }: Props) {
 
     overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
     for (const c of field.cities) {
-      L.marker([c.lat, c.lon], { interactive: false, icon: labelIcon(`${Math.round(c.v)}°`) }).addTo(l);
+      L.marker([c.lat, c.lon], { interactive: false, icon: labelIcon(formatFieldValue(def, c.v)) }).addTo(l);
     }
     regions.current?.bringToFront();
   }, [nodes, filter, t, mode, dataVersion, tlIndex, tl, moveTick, fieldMetric]);
@@ -454,7 +468,19 @@ export function MapView({ nodes, onSelect }: Props) {
       {mode === 'timelapse' && (
         <div className="mt-3 rounded-2xl border border-line/50 bg-card p-4">
           {!tl ? (
-            <p className="text-sm text-subtle">{t('timelapse.loading')}</p>
+            tlError ? (
+              <div className="flex items-center gap-3">
+                <p className="text-sm text-red-400">{t('timelapse.error')}</p>
+                <button
+                  onClick={refreshTimelapse}
+                  className="rounded-lg border border-line/70 bg-alt px-3 py-1.5 text-xs font-semibold text-muted transition hover:text-ink"
+                >
+                  {t('common.retry')}
+                </button>
+              </div>
+            ) : (
+              <p className="text-sm text-subtle">{t('timelapse.loading')}</p>
+            )
           ) : (
             <>
               <div className="flex flex-wrap items-center gap-3">

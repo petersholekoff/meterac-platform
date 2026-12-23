@@ -1,5 +1,12 @@
-const CACHE = 'meterac-v1';
-const PRECACHE = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
+const CACHE = 'meterac-v2';
+const PRECACHE = [
+  '/',
+  '/manifest.webmanifest',
+  '/icon-192.png',
+  '/icon-512.png',
+  '/bg-outline.geojson',
+  '/bg-oblasti.geojson'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -53,6 +60,23 @@ self.addEventListener('fetch', (event) => {
             return res;
           })
       )
+    );
+    return;
+  }
+
+  // Статични geojson/икони/manifest: stale-while-revalidate.
+  if (url.pathname.endsWith('.geojson') || url.pathname.endsWith('.png') || url.pathname.endsWith('.webmanifest')) {
+    event.respondWith(
+      caches.match(req).then((hit) => {
+        const network = fetch(req)
+          .then((res) => {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put(req, copy));
+            return res;
+          })
+          .catch(() => hit);
+        return hit || network;
+      })
     );
     return;
   }

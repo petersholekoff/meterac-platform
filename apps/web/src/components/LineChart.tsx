@@ -25,7 +25,10 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
     chart.current = c;
     const onResize = () => c.resize();
     window.addEventListener('resize', onResize);
+    const ro = new ResizeObserver(() => c.resize());
+    ro.observe(el.current);
     return () => {
+      ro.disconnect();
       window.removeEventListener('resize', onResize);
       c.dispose();
       chart.current = null;
@@ -33,6 +36,18 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
   }, []);
 
   useEffect(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const v = (name: string, fallback: string) => {
+      const raw = styles.getPropertyValue(name).trim();
+      return raw ? `rgb(${raw.replace(/\s+/g, ' ')})` : fallback;
+    };
+    const textMuted = v('--c-muted', '#8A93A3');
+    const gridLine = 'rgba(138,147,163,0.18)';
+    const axisLine = 'rgba(138,147,163,0.35)';
+    const tooltipBg = v('--c-card', '#1B2130');
+    const tooltipBorder = v('--c-line', '#252B38');
+    const tooltipText = v('--c-ink', '#ffffff');
+
     chart.current?.setOption(
       {
         backgroundColor: 'transparent',
@@ -40,7 +55,7 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
         legend: showLegend
           ? {
               top: 0,
-              textStyle: { color: '#8A93A3', fontSize: 11 },
+              textStyle: { color: textMuted, fontSize: 11 },
               itemWidth: 14,
               itemHeight: 8
             }
@@ -48,9 +63,9 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
         grid: { left: 52, right: 16, top: showLegend ? 34 : 24, bottom: 30 },
         tooltip: {
           trigger: 'axis',
-          backgroundColor: '#1B2130',
-          borderColor: '#252B38',
-          textStyle: { color: '#fff', fontSize: 12 },
+          backgroundColor: tooltipBg,
+          borderColor: tooltipBorder,
+          textStyle: { color: tooltipText, fontSize: 12 },
           formatter: (params: unknown) => {
             const arr = params as { seriesName: string; value: [number, number] }[];
             if (!Array.isArray(arr) || !arr.length) return '';
@@ -68,15 +83,15 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
         },
         xAxis: {
           type: 'time',
-          axisLine: { lineStyle: { color: 'rgba(138,147,163,0.35)' } },
-          axisLabel: { color: '#8A93A3', fontSize: 10 },
+          axisLine: { lineStyle: { color: axisLine } },
+          axisLabel: { color: textMuted, fontSize: 10 },
           splitLine: { show: false }
         },
         yAxis: {
           type: 'value',
           scale: true,
-          axisLabel: { color: '#8A93A3', fontSize: 10 },
-          splitLine: { lineStyle: { color: 'rgba(138,147,163,0.18)' } }
+          axisLabel: { color: textMuted, fontSize: 10 },
+          splitLine: { lineStyle: { color: gridLine } }
         },
         series: series.map((s) => ({
           name: s.name,

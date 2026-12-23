@@ -16,17 +16,26 @@ export const openapi = {
   openapi: '3.0.3',
   info: {
     title: 'MeterAC Platform API',
-    version: '1.0.0',
+    version: '1.1.0',
     description:
-      'JSON достъп до локалния архив на meter.ac: станции, времеви редове, качество на данните и камери.'
+      'JSON достъп до локалния архив на meter.ac: станции, времеви редове, качество на данните, камери и таймлапс.'
   },
   servers: [{ url: 'https://meterac.example' }, { url: 'http://127.0.0.1:8787' }],
   paths: {
     '/api/summary': {
-      get: { summary: 'Обобщение', description: 'Брой станции, онлайн, активни и последен ingest.', responses: { 200: { description: 'JSON обект' } } }
+      get: {
+        summary: 'Обобщение',
+        description: 'Брой станции, онлайн, активни (данни до 1 час), медиана на температурата и последен ingest.',
+        responses: { 200: { description: '{ nodes, online, active, tempMedian, lastRun }' } }
+      }
     },
     '/api/nodes': {
-      get: { summary: 'Всички станции', description: 'Метаданни + последни стойности + флаг active (данни до 1 час).', responses: { 200: { description: 'Масив от станции' } } }
+      get: {
+        summary: 'Всички станции',
+        description:
+          'Метаданни + последни стойности. Полета: active (данни до 1 час), suspect (невалидни/аномални), quality_flags (причини), temp_outlier.',
+        responses: { 200: { description: 'Масив от станции' } }
+      }
     },
     '/api/nodes/{id}': {
       get: {
@@ -68,6 +77,28 @@ export const openapi = {
     },
     '/api/cameras': {
       get: { summary: 'Активни камери', description: 'Само камери с активност в последните 14 дни, подредени по име на станцията.', responses: { 200: { description: 'Масив от камери с video_url и snap_url' } } }
+    },
+    '/api/timelapse': {
+      get: {
+        summary: 'Таймлапс (последни N часа)',
+        description:
+          'Компактни кадри на 5 мин за избрана метрика. Включва само станции с координати и без съмнителни стойности; стойностите се филтрират по физични граници.',
+        parameters: [
+          {
+            name: 'metric',
+            in: 'query',
+            schema: { type: 'string', enum: ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'pm10', 'cpm'], default: 't' },
+            description: 'Метрика'
+          },
+          {
+            name: 'hours',
+            in: 'query',
+            schema: { type: 'integer', minimum: 1, maximum: 720, default: 24 },
+            description: 'Колко часа назад (по подразбиране 24)'
+          }
+        ],
+        responses: { 200: { description: '{ from, to, step, stations, frames }' }, 400: { description: 'Непозната метрика' } }
+      }
     }
   }
 };

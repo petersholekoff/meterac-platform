@@ -82,6 +82,7 @@ export interface Summary {
   nodes: number;
   online: number;
   active: number;
+  tempMedian: number | null;
   lastRun: { kind: string; status: string; finished_at: number | null } | null;
 }
 

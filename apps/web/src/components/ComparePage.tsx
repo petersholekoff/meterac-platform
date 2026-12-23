@@ -21,6 +21,7 @@ export function ComparePage({ nodes, favorites }: Props) {
   const [range, setRange] = useState<RangeKey>('7D');
   const [results, setResults] = useState<Record<string, [number, number][]>>({});
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const initialized = useRef(false);
 
   useEffect(() => {
@@ -35,10 +36,12 @@ export function ComparePage({ nodes, favorites }: Props) {
   useEffect(() => {
     if (!selected.length) {
       setResults({});
+      setLoadError(null);
       return;
     }
     let cancelled = false;
     setLoading(true);
+    setLoadError(null);
     const rangeDef = RANGES.find((r) => r.key === range)!;
     const to = Date.now();
     const from = to - rangeDef.ms;
@@ -53,7 +56,8 @@ export function ComparePage({ nodes, favorites }: Props) {
             }
             const daily = await fetchSeries(id, metric, 'daily', from, to);
             return [id, daily.points] as const;
-          } catch {
+          } catch (e) {
+            if (!cancelled) setLoadError(e instanceof Error ? e.message : String(e));
             return [id, [] as [number, number][]] as const;
           }
         })
@@ -187,7 +191,7 @@ export function ComparePage({ nodes, favorites }: Props) {
               locale={locale}
             />
           ) : (
-            <Center>{t('compare.noDataAll')}</Center>
+            <Center>{loadError ? `${t('common.error')}: ${loadError}` : t('compare.noDataAll')}</Center>
           )}
         </div>
 

@@ -188,6 +188,17 @@ export interface FieldImage {
   cities: (FieldPoint & { name: string })[];
 }
 
+export function formatFieldValue(def: FieldDef, v: number): string {
+  switch (def.key) {
+    case 't':
+      return `${Math.round(v)}°`;
+    case 'rh':
+      return `${Math.round(v)}%`;
+    default:
+      return `${Math.round(v)}`;
+  }
+}
+
 /**
  * Интерполирано поле чрез inverse distance weighting (IDW, power 2)
  * за подадения географски обхват, изрязано по границата на България.
