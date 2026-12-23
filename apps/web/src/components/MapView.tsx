@@ -77,7 +77,9 @@ export function MapView({ nodes, onSelect }: Props) {
     const bounds = L.latLngBounds(BULGARIA_BOUNDS);
     const m = L.map(el.current, {
       maxBounds: bounds.pad(0.6),
-      maxBoundsViscosity: 0.8
+      maxBoundsViscosity: 0.8,
+      zoomSnap: 0.5,
+      zoomDelta: 0.5
     }).fitBounds(bounds);
     m.setMinZoom(m.getBoundsZoom(bounds));
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
