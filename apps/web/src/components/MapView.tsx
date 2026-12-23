@@ -132,45 +132,39 @@ export function MapView({ nodes, onSelect }: Props) {
   };
   const def = fieldDef(fieldMetric);
 
-  // Плочки: OSM, а при грешки автоматично преминаваме към CARTO (тъмна/светла
-  // според темата), за да не остава картата празна при блокиран достъп до OSM.
-  // Изборът се помни, за да не се опитва блокираният доставчик при всяко зареждане.
-  const TILES_KEY = 'meterac-tile-fallback';
+  // Плочки: CARTO по подразбиране (OSM понякога връща 200 "Access blocked" PNG,
+  // което Leaflet не отчита като tileerror). При грешка пробваме OSM като резервен.
   const addTiles = (m: L.Map) => {
     const light = () => document.documentElement.classList.contains('light');
-    const addCarto = () => {
-      const carto = L.tileLayer(
-        `https://{s}.basemaps.cartocdn.com/${light() ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png`,
-        {
-          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-          maxZoom: 19,
-          subdomains: 'abcd'
-        }
-      ).addTo(m);
-      carto.on('tileerror', () => setTilesError(true));
-      return carto;
-    };
-    try {
-      if (localStorage.getItem(TILES_KEY) === 'carto') {
-        addCarto();
-        return;
-      }
-    } catch {}
-    let errors = 0;
-    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19
+    const cartoUrl = () =>
+      `https://{s}.basemaps.cartocdn.com/${light() ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png`;
+    let carto: L.TileLayer | null = L.tileLayer(cartoUrl(), {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      maxZoom: 19,
+      subdomains: 'abcd'
     }).addTo(m);
-    osm.on('tileerror', () => {
-      errors += 1;
-      if (errors < 4 || tilesFailed.current) return;
+    let cartoErrors = 0;
+    carto.on('tileerror', () => {
+      cartoErrors += 1;
+      if (cartoErrors < 4 || tilesFailed.current) return;
       tilesFailed.current = true;
-      try {
-        localStorage.setItem(TILES_KEY, 'carto');
-      } catch {}
-      m.removeLayer(osm);
-      addCarto();
+      if (carto) {
+        m.removeLayer(carto);
+        carto = null;
+      }
+      const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19
+      }).addTo(m);
+      osm.on('tileerror', () => setTilesError(true));
     });
+    // При смяна на тема обновяваме стила на плочките.
+    const obs = new MutationObserver(() => {
+      if (!carto) return;
+      carto.setUrl(cartoUrl());
+    });
+    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    m.on('unload', () => obs.disconnect());
   };
 
   useEffect(() => {
