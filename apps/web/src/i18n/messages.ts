@@ -46,6 +46,7 @@ const bg: Dict = {
   'list.updated': 'Обновено',
   'list.empty': 'Няма намерени станции.',
   'list.suspect': 'съмнителни данни',
+  'list.suspectTitle': 'Стойности извън физичните граници',
 
   'detail.chart': 'Графика',
   'detail.raw5min': '5-мин данни',
@@ -187,6 +188,7 @@ const en: Dict = {
   'list.updated': 'Updated',
   'list.empty': 'No stations found.',
   'list.suspect': 'suspicious data',
+  'list.suspectTitle': 'Values outside physical limits',
 
   'detail.chart': 'Chart',
   'detail.raw5min': '5-min data',

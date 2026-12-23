@@ -137,13 +137,22 @@ function StationCard({
           }`}
         />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold text-ink">{node.name}</p>
+          <p className="flex items-center gap-2 truncate font-semibold text-ink">
+            <span className="truncate">{node.name}</span>
+            {node.suspect === 1 && (
+              <span
+                className="shrink-0 rounded-full bg-amber-400/15 px-1.5 py-0.5 text-[9px] font-bold text-amber-500"
+                title={t('list.suspectTitle')}
+              >
+                ⚠ {t('list.suspect')}
+              </span>
+            )}
+          </p>
           <p className="truncate text-xs text-muted">
             {node.id}
             {node.location && node.location !== node.name ? ` · ${node.location}` : ''}
             {node.altitude != null ? ` · ${Math.round(node.altitude)} m` : ''}
             {node.uptime30 != null ? ` · ${Math.round(node.uptime30)}% 30d` : ''}
-            {node.suspect === 1 ? ` · ⚠ ${t('list.suspect')}` : ''}
           </p>
         </div>
         <button
@@ -160,17 +169,23 @@ function StationCard({
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-        <Value label="T" value={fmt1(node.t)} unit="°C" />
-        <Value label="RH" value={fmt0(node.rh)} unit="%" />
-        <Value
-          label="PM2.5"
-          value={fmt0(node.pm25)}
-          unit="µg"
-          color={pm25Level(node.pm25)?.color}
-        />
-        <Value label="CPM" value={fmt0(node.cpm)} unit="" />
-      </div>
+      {node.suspect === 1 ? (
+        <div className="mt-4 rounded-lg bg-amber-400/10 px-3 py-2 text-center text-xs font-semibold text-amber-500">
+          ⚠ {t('list.suspect')}
+        </div>
+      ) : (
+        <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+          <Value label="T" value={fmt1(node.t)} unit="°C" />
+          <Value label="RH" value={fmt0(node.rh)} unit="%" />
+          <Value
+            label="PM2.5"
+            value={fmt0(node.pm25)}
+            unit="µg"
+            color={pm25Level(node.pm25)?.color}
+          />
+          <Value label="CPM" value={fmt0(node.cpm)} unit="" />
+        </div>
+      )}
     </div>
   );
 }

@@ -87,14 +87,21 @@ export function MapView({ nodes, onSelect }: Props) {
         fillOpacity: 0.75
       });
       marker.bindPopup(
-        `<div style="min-width:170px;font-family:system-ui">
-           <b>${escapeHtml(n.name)}</b><br/>
-           <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
-           T: ${fmt1(n.t)} °C · RH: ${fmt0(n.rh)} %<br/>
-           ${t('map.pressure')}: ${fmt1(n.p_sea)} hPa<br/>
-           PM2.5: ${fmt0(n.pm25)} · CPM: ${fmt0(n.cpm)}<br/>
-           <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
-         </div>`
+        n.suspect === 1
+          ? `<div style="min-width:170px;font-family:system-ui">
+               <b>${escapeHtml(n.name)}</b><br/>
+               <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
+               <span style="color:#F59E0B">⚠ ${t('list.suspect')}</span><br/>
+               <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+             </div>`
+          : `<div style="min-width:170px;font-family:system-ui">
+               <b>${escapeHtml(n.name)}</b><br/>
+               <span style="color:#8A93A3">${n.id}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
+               T: ${fmt1(n.t)} °C · RH: ${fmt0(n.rh)} %<br/>
+               ${t('map.pressure')}: ${fmt1(n.p_sea)} hPa<br/>
+               PM2.5: ${fmt0(n.pm25)} · CPM: ${fmt0(n.cpm)}<br/>
+               <a href="#" data-node="${n.id}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+             </div>`
       );
       marker.on('popupopen', (e) => {
         const link = (e.popup.getElement() as HTMLElement | null)?.querySelector('a[data-node]');

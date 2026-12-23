@@ -100,6 +100,18 @@ const DAILY_COLS = {
   cpm: 'cpm'
 };
 
+// Допустими физични граници за филтриране на невалидни стойности в графиките.
+const METRIC_RANGES = {
+  t: [-45, 60],
+  dew: [-60, 60],
+  p: [900, 1100],
+  p_raw: [450, 1100],
+  rh: [0, 100],
+  pm25: [0, 2000],
+  pm10: [0, 2000],
+  cpm: [0, 5000]
+};
+
 function downsample(points, maxPoints = 1600) {
   if (points.length <= maxPoints) return points;
   const size = Math.ceil(points.length / maxPoints);
@@ -206,6 +218,7 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
 
   const to = Number(req.query.to) || Date.now();
   const from = Number(req.query.from) || 0;
+  const [vMin, vMax] = METRIC_RANGES[metric];
 
   let rows;
   if (resolution === 'daily') {
@@ -215,6 +228,7 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
       .prepare(
         `SELECT date, ${col} AS v FROM daily
          WHERE node_id = ? AND date >= ? AND date <= ? AND ${col} IS NOT NULL
+           AND ${col} BETWEEN ${vMin} AND ${vMax}
          ORDER BY date`
       )
       .all(id, fromDate, toDate);
@@ -223,6 +237,7 @@ app.get('/api/nodes/:id/series', async (req, reply) => {
       .prepare(
         `SELECT ts, ${col} AS v FROM readings
          WHERE node_id = ? AND ts BETWEEN ? AND ? AND ${col} IS NOT NULL
+           AND ${col} BETWEEN ${vMin} AND ${vMax}
          ORDER BY ts`
       )
       .all(id, from, to);
