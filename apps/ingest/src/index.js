@@ -190,7 +190,17 @@ async function jobDaily(ids) {
   return `${total} реда${failed ? `, ${failed} неуспешни` : ''}`;
 }
 
-async function jobBackfill(ids, force = false) {
+async function jobBackfill(ids, force = false, retryOnly = false) {
+  if (!ids.length && retryOnly) {
+    ids = db
+      .prepare("SELECT node_id FROM backfill WHERE status <> 'done' ORDER BY node_id")
+      .all()
+      .map((r) => r.node_id);
+    if (!ids.length) {
+      console.log('[backfill-retry] няма неуспешни/незавършени backfill-и');
+      return 'няма неуспешни';
+    }
+  }
   if (!ids.length) ids = db.prepare('SELECT id FROM nodes ORDER BY id').all().map((r) => r.id);
   const altitudeOf = db.prepare('SELECT altitude FROM nodes WHERE id = ?');
   const stateOf = db.prepare('SELECT status FROM backfill WHERE node_id = ?');
@@ -201,15 +211,21 @@ async function jobBackfill(ids, force = false) {
       status = 'done', bytes = excluded.bytes, rows = excluded.rows,
       downloaded_at = excluded.downloaded_at, error = NULL
   `);
+  const markBackfillError = db.prepare(`
+    INSERT INTO backfill (node_id, status, error)
+    VALUES (?, 'error', ?)
+    ON CONFLICT(node_id) DO UPDATE SET status = 'error', error = excluded.error
+  `);
+  let failed = 0;
 
   for (const id of ids) {
     if (!force && stateOf.get(id)?.status === 'done') {
       console.log(`[backfill] ${id}: вече е в базата, пропускам`);
       continue;
     }
+    const file = path.join(rawDir, `raw_${id}.csv`);
     try {
       const altitude = altitudeOf.get(id)?.altitude ?? null;
-      const file = path.join(rawDir, `raw_${id}.csv`);
 
       if (force || !fs.existsSync(file)) {
         console.log(`[backfill] ${id}: изтегляне…`);
@@ -263,9 +279,16 @@ async function jobBackfill(ids, force = false) {
       process.stdout.write(`\r[backfill] ${id}: готово · ${rows} реда\n`);
       if (process.env.KEEP_RAW !== '1') fs.rmSync(file, { force: true });
     } catch (e) {
+      failed++;
+      markBackfillError.run(id, String(e?.message ?? e).slice(0, 500));
+      if (process.env.KEEP_RAW !== '1') {
+        fs.rmSync(file, { force: true });
+        fs.rmSync(`${file}.tmp`, { force: true });
+      }
       console.error(`\n[backfill] ${id}: грешка · ${e?.message ?? e}`);
     }
   }
+  return failed ? `${failed} неуспешни (ще бъдат повторени от backfill-retry)` : 'всички успешни';
 }
 
 async function jobCameras() {
@@ -333,6 +356,9 @@ try {
     case 'backfill-force':
       await run('backfill', () => jobBackfill(rest, true));
       break;
+    case 'backfill-retry':
+      await run('backfill', () => jobBackfill(rest, false, true));
+      break;
     case 'cameras':
       await run('cameras', jobCameras);
       break;
@@ -352,6 +378,7 @@ try {
   daily [ID...]     дневни агрегати (всички или избрани)
   backfill [ID...]   пълна raw история (без ID = всички станции; кешираният файл се трие след запис)
   backfill-force ID...  преизтегля raw файла
+  backfill-retry     само неуспешните/незавършени backfill-и (за cron)
   cameras           проверява кои камери са активни
   serve             непрекъснат ingest`);
       process.exitCode = 1;

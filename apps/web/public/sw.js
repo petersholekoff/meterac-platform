@@ -1,4 +1,5 @@
-const CACHE = 'meterac-v2';
+// Версията се подменя при build от vite.config.ts (хеш на asset-ите).
+const CACHE = '__SW_CACHE_VERSION__';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
@@ -39,8 +40,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((cache) => cache.put('/', copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((cache) => cache.put('/', copy));
+          }
           return res;
         })
         .catch(() => caches.match('/'))
@@ -55,8 +58,10 @@ self.addEventListener('fetch', (event) => {
         (hit) =>
           hit ||
           fetch(req).then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, copy));
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((cache) => cache.put(req, copy));
+            }
             return res;
           })
       )
@@ -70,8 +75,10 @@ self.addEventListener('fetch', (event) => {
       caches.match(req).then((hit) => {
         const network = fetch(req)
           .then((res) => {
-            const copy = res.clone();
-            caches.open(CACHE).then((cache) => cache.put(req, copy));
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(CACHE).then((cache) => cache.put(req, copy));
+            }
             return res;
           })
           .catch(() => hit);

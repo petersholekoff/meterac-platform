@@ -105,7 +105,7 @@ export const openapi = {
             name: 'hours',
             in: 'query',
             schema: { type: 'integer', minimum: 1, maximum: 720, default: 24 },
-            description: 'Колко часа назад (по подразбиране 24)'
+            description: 'Колко часа назад (1–720; интерфейсът използва 24)'
           }
         ],
         responses: { 200: { description: '{ from, to, step, stations, frames }' }, 400: { description: 'Непозната метрика' } }

@@ -403,11 +403,15 @@ app.get('/api/nodes/:id', async (req, reply) => {
   };
 });
 
-app.get('/api/openapi.json', async () => openapi);
+app.get('/api/openapi.json', async (_req, reply) => {
+  withShortCache(reply, 300);
+  return openapi;
+});
 
-app.get('/api/docs', async (_req, reply) =>
-  reply.type('text/html; charset=utf-8').send(renderDocs(openapi))
-);
+app.get('/api/docs', async (_req, reply) => {
+  withShortCache(reply, 300);
+  return reply.type('text/html; charset=utf-8').send(renderDocs(openapi));
+});
 
 // In-memory кеш за таймлапс: ограничен по брой записи и общ размер (JSON байтове).
 // Map пази реда на въвеждане → изхвърляме най-старите (LRU-подобно).
