@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import type { ApiNode } from '../types';
 import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
-import { renderTemperatureField, tempGradientCss, TEMP_MAX, TEMP_MIN } from '../temperature';
+import { renderTemperatureField, tempGradientCss, usableForField, TEMP_MAX, TEMP_MIN } from '../temperature';
 
 interface Props {
   nodes: ApiNode[];
@@ -178,7 +178,7 @@ export function MapView({ nodes, onSelect }: Props) {
           <div className="mt-1 h-2 w-44 rounded-full" style={{ background: tempGradientCss() }} />
           <p className="mt-1 text-[10px] text-subtle">
             {t('map.tempNote', {
-              n: nodes.filter((n) => n.active === 1 && n.t != null && n.lat != null).length
+              n: nodes.filter(usableForField).length
             })}
           </p>
         </div>

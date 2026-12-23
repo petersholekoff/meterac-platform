@@ -55,19 +55,29 @@ export function tempGradientCss(): string {
 }
 
 /**
+ * Станция, която може да участва в температурното поле:
+ * активна (до 1 час), без съмнителни стойности и с валидна температура.
+ */
+export function usableForField(
+  n: ApiNode
+): n is ApiNode & { lat: number; lon: number; t: number } {
+  return (
+    n.active === 1 &&
+    n.suspect !== 1 &&
+    n.lat != null &&
+    n.lon != null &&
+    n.t != null &&
+    n.t > -45 &&
+    n.t < 60
+  );
+}
+
+/**
  * Температурно поле чрез inverse distance weighting (IDW, power 2)
  * върху равномерна мрежа в координатите на България.
  */
 export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
-  const pts = nodes.filter(
-    (n): n is ApiNode & { lat: number; lon: number; t: number } =>
-      n.active === 1 &&
-      n.lat != null &&
-      n.lon != null &&
-      n.t != null &&
-      n.t > -45 &&
-      n.t < 60
-  );
+  const pts = nodes.filter(usableForField);
   if (pts.length < 3) return null;
 
   const canvas = document.createElement('canvas');
