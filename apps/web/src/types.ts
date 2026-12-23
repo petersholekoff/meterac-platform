@@ -21,6 +21,7 @@ export interface ApiNode {
   cpm: number | null;
   active: number;
   suspect: number;
+  quality_flags?: string[];
 }
 
 export interface CameraInfo {

@@ -73,6 +73,11 @@ const bg: Dict = {
   'detail.downloadHint': 'изтегли с: npm run ingest -- backfill {id}',
   'detail.suspect':
     'Данните от станцията изглеждат невалидни (стойности извън физичните граници) — показват се както ги изпраща станцията.',
+  'flag.dew': 'оросяване > T',
+  'flag.pressure': 'налягане',
+  'flag.jump': 'скок',
+  'flag.stuck': 'заседнал сензор',
+  'flag.pm': 'PM10 < PM2.5',
 
   'compare.title': 'Сравнение на станции',
   'compare.hint': 'Избери до {n} станции, за да сравниш една метрика.',
@@ -220,6 +225,11 @@ const en: Dict = {
   'detail.downloadHint': 'download with: npm run ingest -- backfill {id}',
   'detail.suspect':
     'The station data looks invalid (values outside physical limits) — shown as reported by the station.',
+  'flag.dew': 'dew > T',
+  'flag.pressure': 'pressure',
+  'flag.jump': 'jump',
+  'flag.stuck': 'stuck sensor',
+  'flag.pm': 'PM10 < PM2.5',
 
   'compare.title': 'Station comparison',
   'compare.hint': 'Pick up to {n} stations to compare one metric.',

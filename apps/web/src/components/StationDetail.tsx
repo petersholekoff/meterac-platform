@@ -127,6 +127,9 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
       {node?.suspect === 1 ? (
         <p className="rounded-xl border border-amber-400/30 bg-amber-400/10 px-4 py-2.5 text-xs text-amber-500">
           ⚠ {t('detail.suspect')}
+          {node.quality_flags?.length
+            ? ` (${node.quality_flags.map((f) => t('flag.' + f)).join(', ')})`
+            : ''}
         </p>
       ) : (
         <>

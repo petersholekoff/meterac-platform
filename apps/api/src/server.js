@@ -2,7 +2,7 @@ import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { openDb, defaultDbPath, isPlausibleReading, SEASON_TEMP_DEVIATION } from '@meterac/core';
+import { openDb, defaultDbPath, isPlausibleReading, seaPressure, SEASON_TEMP_DEVIATION } from '@meterac/core';
 import { openapi, renderDocs } from './openapi.js';
 
 const db = openDb(process.env.METERAC_DB || defaultDbPath);
@@ -38,6 +38,14 @@ const camerasStmt = db.prepare(`
 const activeCountStmt = db.prepare(`
   SELECT COUNT(*) AS n FROM nodes n
   WHERE (SELECT MAX(ts) FROM readings r WHERE r.node_id = n.id) > ?
+`);
+const prevReadingStmt = db.prepare(`
+  SELECT ts, t, p_sea FROM readings
+  WHERE node_id = ? ORDER BY ts DESC LIMIT 1 OFFSET 1
+`);
+const recentStmt = db.prepare(`
+  SELECT ts, t, rh FROM readings
+  WHERE node_id = ? ORDER BY ts DESC LIMIT 13
 `);
 
 const FRESH_WINDOW_MS = 3600_000;
@@ -161,13 +169,50 @@ function enrichedNodes() {
   const rows = base.map((r) => {
     const outlier =
       median != null && r.t != null && Math.abs(r.t - median) > limit ? 1 : 0;
+    const flags = extraFlags(r);
     return {
       ...r,
       temp_outlier: outlier,
-      suspect: r.suspect === 1 || outlier === 1 ? 1 : 0
+      quality_flags: flags,
+      suspect: r.suspect === 1 || outlier === 1 || flags.length ? 1 : 0
     };
   });
   return { median, rows };
+}
+
+/**
+ * Допълнителни проверки за качество:
+ * 1. Tdew <= T; 2. Psea спрямо Praw+височина; 3. скок спрямо предишен запис;
+ * 4. заседнал сензор (~1 час еднакви T и RH); 5. PM10 >= PM2.5.
+ */
+function extraFlags(row) {
+  const flags = [];
+
+  if (row.dew != null && row.t != null && row.dew > row.t + 0.5) flags.push('dew');
+
+  if (row.p_sea != null && row.p_raw != null && row.altitude != null && row.t != null) {
+    const expected = seaPressure(row.p_raw, row.altitude, row.t);
+    if (expected != null && Math.abs(row.p_sea - expected) > 10) flags.push('pressure');
+  }
+
+  const prev = prevReadingStmt.get(row.id);
+  if (prev && row.last_ts != null && row.last_ts - prev.ts <= 10 * 60_000) {
+    if (row.t != null && prev.t != null && Math.abs(row.t - prev.t) > 8) flags.push('jump');
+    if (row.p_sea != null && prev.p_sea != null && Math.abs(row.p_sea - prev.p_sea) > 5)
+      flags.push('jump');
+  }
+
+  const recent = recentStmt.all(row.id);
+  if (recent.length >= 12) {
+    const sameT = recent.every((x) => x.t === recent[0].t);
+    const sameRH = recent.every((x) => x.rh === recent[0].rh);
+    const span = recent[0].ts - recent[recent.length - 1].ts;
+    if (sameT && sameRH && span >= 45 * 60_000) flags.push('stuck');
+  }
+
+  if (row.pm10 != null && row.pm25 != null && row.pm10 < row.pm25) flags.push('pm');
+
+  return [...new Set(flags)];
 }
 
 app.get('/api/cameras', async () =>
