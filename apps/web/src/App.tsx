@@ -137,7 +137,13 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-5 pb-24 sm:pb-5">
+      <main
+        className={
+          route.page === 'map'
+            ? 'w-full px-2 py-3 pb-24 sm:px-4 sm:pb-3'
+            : 'mx-auto max-w-6xl px-4 py-5 pb-24 sm:pb-5'
+        }
+      >
         {route.page === 'node' ? (
           <StationDetail
             id={route.id}

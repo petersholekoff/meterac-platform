@@ -4,14 +4,12 @@ import 'leaflet/dist/leaflet.css';
 import type { ApiNode } from '../types';
 import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
-import { renderTemperatureField, tempGradientCss, usableForField, TEMP_MAX, TEMP_MIN } from '../temperature';
+import { renderTemperatureField, tempGradientCss, usableForField, FIELD_BOUNDS, TEMP_MAX, TEMP_MIN } from '../temperature';
 
 interface Props {
   nodes: ApiNode[];
   onSelect: (id: string) => void;
 }
-
-const BULGARIA: [number, number] = [42.7339, 25.4858];
 
 // Английските имена от geoBoundaries → български.
 const OBLASTI_BG: Record<string, string> = {
@@ -73,7 +71,12 @@ export function MapView({ nodes, onSelect }: Props) {
 
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current).setView(BULGARIA, 7);
+    const bounds = L.latLngBounds(FIELD_BOUNDS);
+    const m = L.map(el.current, {
+      maxBounds: bounds,
+      maxBoundsViscosity: 1
+    }).fitBounds(bounds);
+    m.setMinZoom(m.getBoundsZoom(bounds));
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
@@ -187,7 +190,7 @@ export function MapView({ nodes, onSelect }: Props) {
     <div className="relative">
       <div
         ref={el}
-        className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
+        className="h-[calc(100dvh-200px)] min-h-[380px] w-full overflow-hidden rounded-2xl border border-line/50 sm:h-[calc(100dvh-145px)]"
       />
       <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1">
         <div className="flex gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
