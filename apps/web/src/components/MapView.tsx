@@ -134,7 +134,28 @@ export function MapView({ nodes, onSelect }: Props) {
 
   // Плочки: OSM, а при грешки автоматично преминаваме към CARTO (тъмна/светла
   // според темата), за да не остава картата празна при блокиран достъп до OSM.
+  // Изборът се помни, за да не се опитва блокираният доставчик при всяко зареждане.
+  const TILES_KEY = 'meterac-tile-fallback';
   const addTiles = (m: L.Map) => {
+    const light = () => document.documentElement.classList.contains('light');
+    const addCarto = () => {
+      const carto = L.tileLayer(
+        `https://{s}.basemaps.cartocdn.com/${light() ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png`,
+        {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          maxZoom: 19,
+          subdomains: 'abcd'
+        }
+      ).addTo(m);
+      carto.on('tileerror', () => setTilesError(true));
+      return carto;
+    };
+    try {
+      if (localStorage.getItem(TILES_KEY) === 'carto') {
+        addCarto();
+        return;
+      }
+    } catch {}
     let errors = 0;
     const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
@@ -144,17 +165,11 @@ export function MapView({ nodes, onSelect }: Props) {
       errors += 1;
       if (errors < 4 || tilesFailed.current) return;
       tilesFailed.current = true;
+      try {
+        localStorage.setItem(TILES_KEY, 'carto');
+      } catch {}
       m.removeLayer(osm);
-      const light = document.documentElement.classList.contains('light');
-      const carto = L.tileLayer(
-        `https://{s}.basemaps.cartocdn.com/${light ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png`,
-        {
-          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-          maxZoom: 19,
-          subdomains: 'abcd'
-        }
-      ).addTo(m);
-      carto.on('tileerror', () => setTilesError(true));
+      addCarto();
     });
   };
 
