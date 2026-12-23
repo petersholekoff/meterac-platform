@@ -81,7 +81,6 @@ export function MapView({ nodes, onSelect }: Props) {
       zoomSnap: 0.5,
       zoomDelta: 0.5
     }).fitBounds(bounds);
-    m.setZoom(m.getZoom() + 0.5);
     m.setMinZoom(m.getBoundsZoom(bounds));
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
