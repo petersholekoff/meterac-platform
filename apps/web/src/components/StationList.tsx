@@ -106,11 +106,7 @@ function SummaryCard({
   return (
     <div className="rounded-2xl border border-line/50 bg-card p-4">
       <p className="text-xs text-muted">{label}</p>
-      <p
-        className={`mt-1 font-black tabular-nums ${
-          small ? 'text-sm' : 'text-3xl sm:text-4xl'
-        } ${color ?? 'text-ink'}`}
-      >
+      <p className={`mt-1 font-bold ${small ? 'text-sm' : 'text-2xl'} ${color ?? 'text-ink'}`}>
         {value}
       </p>
     </div>
@@ -163,7 +159,7 @@ function StationCard({
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+      <div className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         <Value label="T" value={fmt1(node.t)} unit="°C" />
         <Value label="RH" value={fmt0(node.rh)} unit="%" />
         <Value
@@ -190,10 +186,10 @@ function Value({
   color?: string;
 }) {
   return (
-    <div className="rounded-lg bg-alt px-1 py-1.5">
+    <div className="rounded-lg bg-alt px-2 py-2">
       <p className="text-[10px] uppercase tracking-wide text-subtle">{label}</p>
       <p
-        className={`text-base font-bold leading-tight ${color ? '' : 'text-ink'}`}
+        className={`text-lg font-bold leading-tight sm:text-xl ${color ? '' : 'text-ink'}`}
         style={color ? { color } : undefined}
       >
         {value}
