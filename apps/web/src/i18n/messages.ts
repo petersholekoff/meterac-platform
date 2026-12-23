@@ -80,6 +80,7 @@ const bg: Dict = {
   'flag.pm': 'PM10 < PM2.5',
   'flag.spatial': 'пространствен outlier',
   'flag.cpm': 'радиация',
+  'flag.pmHigh': 'PM твърде високо',
 
   'compare.title': 'Сравнение на станции',
   'compare.hint': 'Избери до {n} станции, за да сравниш една метрика.',
@@ -235,6 +236,7 @@ const en: Dict = {
   'flag.pm': 'PM10 < PM2.5',
   'flag.spatial': 'spatial outlier',
   'flag.cpm': 'radiation',
+  'flag.pmHigh': 'PM too high',
 
   'compare.title': 'Station comparison',
   'compare.hint': 'Pick up to {n} stations to compare one metric.',

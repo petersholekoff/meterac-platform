@@ -205,6 +205,14 @@ function enrichedNodes() {
   const cpmMedian = cpmVals.length ? cpmVals[Math.floor(cpmVals.length / 2)] : null;
   const cpmLimit = cpmMedian != null ? Math.max(150, cpmMedian * 5) : 300;
 
+  // PM2.5: стойности далеч над нормалното за мрежата (заседнал/наситен сензор).
+  const pmVals = base
+    .filter((n) => n.active === 1 && n.pm25 != null && n.pm25 >= 0 && n.pm25 <= 400)
+    .map((n) => n.pm25)
+    .sort((a, b) => a - b);
+  const pmMedian = pmVals.length ? pmVals[Math.floor(pmVals.length / 2)] : null;
+  const pmLimit = pmMedian != null ? Math.max(300, pmMedian * 8) : 300;
+
   const rows = base.map((r) => {
     const outlier =
       median != null && r.t != null && Math.abs(r.t - median) > limit ? 1 : 0;
@@ -212,6 +220,7 @@ function enrichedNodes() {
     const res = residuals.get(r.id);
     if (res != null && Math.abs(res) > spatialLimit) flags.unshift('spatial');
     if (r.cpm != null && r.cpm > cpmLimit) flags.push('cpm');
+    if (r.pm25 != null && r.pm25 > pmLimit) flags.push('pmHigh');
     return {
       ...r,
       temp_outlier: outlier,
