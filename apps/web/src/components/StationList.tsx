@@ -106,7 +106,11 @@ function SummaryCard({
   return (
     <div className="rounded-2xl border border-line/50 bg-card p-4">
       <p className="text-xs text-muted">{label}</p>
-      <p className={`mt-1 font-bold ${small ? 'text-sm' : 'text-2xl'} ${color ?? 'text-ink'}`}>
+      <p
+        className={`mt-1 font-black tabular-nums ${
+          small ? 'text-sm' : 'text-3xl sm:text-4xl'
+        } ${color ?? 'text-ink'}`}
+      >
         {value}
       </p>
     </div>
@@ -189,7 +193,7 @@ function Value({
     <div className="rounded-lg bg-alt px-1 py-1.5">
       <p className="text-[10px] uppercase tracking-wide text-subtle">{label}</p>
       <p
-        className={`text-xs font-bold ${color ? '' : 'text-ink'}`}
+        className={`text-base font-bold leading-tight ${color ? '' : 'text-ink'}`}
         style={color ? { color } : undefined}
       >
         {value}
