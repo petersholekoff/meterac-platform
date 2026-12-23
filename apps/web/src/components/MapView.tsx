@@ -169,11 +169,14 @@ export function MapView({ nodes, onSelect }: Props) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const draw = () => {
         const b = m.getBounds();
+        // Малък запас около изгледа, за да няма бели ръбове при разместване.
+        const padLat = (b.getNorth() - b.getSouth()) * 0.1;
+        const padLon = (b.getEast() - b.getWest()) * 0.1;
         const field = renderTemperatureField(
           nodes,
           [
-            [b.getSouth(), b.getWest()],
-            [b.getNorth(), b.getEast()]
+            [b.getSouth() - padLat, b.getWest() - padLon],
+            [b.getNorth() + padLat, b.getEast() + padLon]
           ],
           outline.current
         );

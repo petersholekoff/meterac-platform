@@ -156,8 +156,15 @@ export function renderTemperatureField(
   };
 
   const img = ctx.createImageData(W, H);
+  const mercY = (lat: number) => Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
+  const invMercY = (y: number) =>
+    (2 * Math.atan(Math.exp(y)) - Math.PI / 2) * (180 / Math.PI);
+  const yTop = mercY(maxLat);
+  const yBottom = mercY(minLat);
+
   for (let y = 0; y < H; y++) {
-    const lat = maxLat - (y / (H - 1)) * latSpan;
+    // Редовете на изображението следват Mercator, както ги показва Leaflet.
+    const lat = invMercY(yTop - (y / (H - 1)) * (yTop - yBottom));
     for (let x = 0; x < W; x++) {
       const lon = minLon + (x / (W - 1)) * lonSpan;
       const [r, g, b] = tempRgb(idwAt(lat, lon));
