@@ -4,7 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import type { ApiNode } from '../types';
 import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
-import { renderTemperatureField, tempGradientCss, usableForField, FIELD_BOUNDS, TEMP_MAX, TEMP_MIN } from '../temperature';
+import { renderTemperatureField, tempGradientCss, usableForField, BULGARIA_BOUNDS, TEMP_MAX, TEMP_MIN } from '../temperature';
 
 interface Props {
   nodes: ApiNode[];
@@ -71,12 +71,12 @@ export function MapView({ nodes, onSelect }: Props) {
 
   useEffect(() => {
     if (!el.current || map.current) return;
-    const bounds = L.latLngBounds(FIELD_BOUNDS);
+    const bounds = L.latLngBounds(BULGARIA_BOUNDS);
     const m = L.map(el.current, {
-      maxBounds: bounds,
-      maxBoundsViscosity: 1
+      maxBounds: bounds.pad(0.6),
+      maxBoundsViscosity: 0.8
     }).fitBounds(bounds);
-    m.setMinZoom(m.getBoundsZoom(bounds, true));
+    m.setMinZoom(m.getBoundsZoom(bounds));
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap contributors',
       maxZoom: 19
@@ -128,10 +128,21 @@ export function MapView({ nodes, onSelect }: Props) {
     }
 
     if (mode === 'temp') {
-      const field = renderTemperatureField(nodes);
-      if (field) {
-        overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
-
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const draw = () => {
+        const b = m.getBounds();
+        const field = renderTemperatureField(nodes, [
+          [b.getSouth(), b.getWest()],
+          [b.getNorth(), b.getEast()]
+        ]);
+        if (!field) return;
+        if (overlay.current) {
+          overlay.current.setBounds(L.latLngBounds(field.bounds));
+          overlay.current.setUrl(field.url);
+        } else {
+          overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
+        }
+        l.clearLayers();
         for (const c of field.cities) {
           L.marker([c.lat, c.lon], {
             interactive: false,
@@ -143,8 +154,18 @@ export function MapView({ nodes, onSelect }: Props) {
             })
           }).addTo(l);
         }
-      }
-      return;
+        regions.current?.bringToFront();
+      };
+      draw();
+      const onMove = () => {
+        clearTimeout(timer);
+        timer = setTimeout(draw, 200);
+      };
+      m.on('moveend zoomend', onMove);
+      return () => {
+        m.off('moveend zoomend', onMove);
+        clearTimeout(timer);
+      };
     }
 
     for (const n of nodes) {

@@ -13,17 +13,14 @@ export interface TempField {
   cities: (TempPoint & { name: string })[];
 }
 
-// Обхват около България.
-export const FIELD_BOUNDS: [[number, number], [number, number]] = [
-  [41.0, 22.1],
-  [44.4, 28.9]
+// Точни граници на България (от bg-oblasti.geojson).
+export const BULGARIA_BOUNDS: [[number, number], [number, number]] = [
+  [41.23, 22.35],
+  [44.21, 28.61]
 ];
 
 export const TEMP_MIN = -15;
 export const TEMP_MAX = 40;
-
-const W = 400;
-const H = 300;
 
 // Фиксирана скала (важна за таймлапс - цветовете да не скачат между кадрите).
 const STOPS: { t: number; c: [number, number, number] }[] = [
@@ -61,7 +58,7 @@ export function tempGradientCss(): string {
   return `linear-gradient(to right, ${steps.join(', ')})`;
 }
 
-// Областни градове (+ Троян) - там показваме стойност върху картата.
+// Областни градове - там показваме стойност върху картата.
 export const CITIES: { name: string; lat: number; lon: number }[] = [
   { name: 'София', lat: 42.6977, lon: 23.3219 },
   { name: 'Пловдив', lat: 42.1354, lon: 24.7453 },
@@ -112,20 +109,36 @@ export function usableForField(
 
 /**
  * Температурно поле чрез inverse distance weighting (IDW, power 2)
- * върху равномерна мрежа в координатите на България.
+ * за подадения географски обхват (обикновено видимата част на картата).
  */
-export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
+export function renderTemperatureField(
+  nodes: ApiNode[],
+  bounds: [[number, number], [number, number]]
+): TempField | null {
   const pts = nodes.filter(usableForField);
   if (pts.length < 3) return null;
+
+  const [[minLat, minLon], [maxLat, maxLon]] = bounds;
+  const latSpan = maxLat - minLat;
+  const lonSpan = maxLon - minLon;
+  if (latSpan <= 0 || lonSpan <= 0) return null;
+
+  const cosLat = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
+  const aspect = (lonSpan * cosLat) / latSpan;
+  let W = 480;
+  let H = Math.max(120, Math.round(W / aspect));
+  const MAX_PIXELS = 260_000;
+  if (W * H > MAX_PIXELS) {
+    const k = Math.sqrt(MAX_PIXELS / (W * H));
+    W = Math.round(W * k);
+    H = Math.round(H * k);
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-
-  const [[minLat, minLon], [maxLat, maxLon]] = FIELD_BOUNDS;
-  const cosLat = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
 
   const idwAt = (lat: number, lon: number): number => {
     let wSum = 0;
@@ -143,9 +156,9 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
 
   const img = ctx.createImageData(W, H);
   for (let y = 0; y < H; y++) {
-    const lat = maxLat - (y / (H - 1)) * (maxLat - minLat);
+    const lat = maxLat - (y / (H - 1)) * latSpan;
     for (let x = 0; x < W; x++) {
-      const lon = minLon + (x / (W - 1)) * (maxLon - minLon);
+      const lon = minLon + (x / (W - 1)) * lonSpan;
       const [r, g, b] = tempRgb(idwAt(lat, lon));
       const i = (y * W + x) * 4;
       img.data[i] = r;
@@ -156,15 +169,9 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
   }
   ctx.putImageData(img, 0, 0);
 
-  const cities = CITIES.map((c) => ({
-    ...c,
-    t: Math.round(idwAt(c.lat, c.lon) * 10) / 10
-  }));
+  const cities = CITIES.filter(
+    (c) => c.lat >= minLat && c.lat <= maxLat && c.lon >= minLon && c.lon <= maxLon
+  ).map((c) => ({ ...c, t: Math.round(idwAt(c.lat, c.lon) * 10) / 10 }));
 
-  return {
-    url: canvas.toDataURL('image/png'),
-    bounds: FIELD_BOUNDS,
-    count: pts.length,
-    cities
-  };
+  return { url: canvas.toDataURL('image/png'), bounds, count: pts.length, cities };
 }
