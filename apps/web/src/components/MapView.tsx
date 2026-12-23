@@ -13,6 +13,38 @@ interface Props {
 
 const BULGARIA: [number, number] = [42.7339, 25.4858];
 
+// Английските имена от geoBoundaries → български.
+const OBLASTI_BG: Record<string, string> = {
+  Blagoevgrad: 'Благоевград',
+  Burgas: 'Бургас',
+  Dobrich: 'Добрич',
+  Gabrovo: 'Габрово',
+  Haskovo: 'Хасково',
+  Kardzhali: 'Кърджали',
+  Kyustendil: 'Кюстендил',
+  Lovech: 'Ловеч',
+  Montana: 'Монтана',
+  Pazardzhik: 'Пазарджик',
+  Pernik: 'Перник',
+  Pleven: 'Плевен',
+  Plovdiv: 'Пловдив',
+  Razgrad: 'Разград',
+  Ruse: 'Русе',
+  Shumen: 'Шумен',
+  Silistra: 'Силистра',
+  Sliven: 'Сливен',
+  Smolyan: 'Смолян',
+  Sofia: 'София (област)',
+  'Sofia City': 'София (град)',
+  'Stara Zagora': 'Стара Загора',
+  Targovishte: 'Търговище',
+  Varna: 'Варна',
+  'Veliko Tarnovo': 'Велико Търново',
+  Vidin: 'Видин',
+  Vratsa: 'Враца',
+  Yambol: 'Ямбол'
+};
+
 type StatusFilter = 'all' | 'active' | 'offline';
 
 const FILTERS: { key: StatusFilter; labelKey: string }[] = [
@@ -32,6 +64,7 @@ export function MapView({ nodes, onSelect }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
+  const regions = useRef<L.GeoJSON | null>(null);
   const onSelectRef = useRef(onSelect);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [mode, setMode] = useState<'stations' | 'temp'>('stations');
@@ -54,6 +87,30 @@ export function MapView({ nodes, onSelect }: Props) {
       m.remove();
       map.current = null;
       layer.current = null;
+      regions.current = null;
+    };
+  }, []);
+
+  // Граници на областите (зареждат се веднъж).
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/bg-oblasti.geojson')
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || !map.current) return;
+        regions.current = L.geoJSON(data, {
+          style: { color: '#1E293B', weight: 1, opacity: 0.75, fillOpacity: 0 },
+          onEachFeature: (feature, l) => {
+            const name = OBLASTI_BG[feature.properties?.shapeName] ?? feature.properties?.shapeName;
+            if (name) l.bindTooltip(name, { sticky: true });
+          }
+        }).addTo(map.current);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      regions.current?.remove();
+      regions.current = null;
     };
   }, []);
 
@@ -72,26 +129,17 @@ export function MapView({ nodes, onSelect }: Props) {
       if (field) {
         overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
 
-        const label = (p: { lat: number; lon: number }, html: string, width: number) =>
-          L.marker([p.lat, p.lon], {
+        for (const c of field.cities) {
+          L.marker([c.lat, c.lon], {
             interactive: false,
             icon: L.divIcon({
               className: '',
-              html,
-              iconSize: [width, 18],
-              iconAnchor: [width / 2, 9]
+              html: `<span style="display:block;text-align:center;font:800 12px/14px Inter,system-ui;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 6px rgba(0,0,0,.6)">${Math.round(c.t)}°</span>`,
+              iconSize: [40, 14],
+              iconAnchor: [20, 7]
             })
           }).addTo(l);
-
-        const pill = (bg: string, text: string, border = '1px solid rgba(255,255,255,.2)') =>
-          `<span style="display:block;text-align:center;font:700 10px/16px Inter,system-ui;color:#fff;background:${bg};border:${border};border-radius:999px">${text}</span>`;
-
-        for (const g of field.grid) {
-          if (g === field.min || g === field.max) continue;
-          label(g, pill('rgba(11,13,18,.68)', `${Math.round(g.t)}°`), 34);
         }
-        label(field.max, pill('#DC2626', `▲ ${Math.round(field.max.t)}°`), 58);
-        label(field.min, pill('#2563EB', `▼ ${Math.round(field.min.t)}°`), 58);
       }
       return;
     }

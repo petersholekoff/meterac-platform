@@ -10,9 +10,7 @@ export interface TempField {
   url: string;
   bounds: [[number, number], [number, number]];
   count: number;
-  min: TempPoint;
-  max: TempPoint;
-  grid: TempPoint[];
+  cities: (TempPoint & { name: string })[];
 }
 
 // Обхват около България.
@@ -63,6 +61,37 @@ export function tempGradientCss(): string {
   return `linear-gradient(to right, ${steps.join(', ')})`;
 }
 
+// Областни градове (+ Троян) - там показваме стойност върху картата.
+export const CITIES: { name: string; lat: number; lon: number }[] = [
+  { name: 'София', lat: 42.6977, lon: 23.3219 },
+  { name: 'Пловдив', lat: 42.1354, lon: 24.7453 },
+  { name: 'Варна', lat: 43.2141, lon: 27.9147 },
+  { name: 'Бургас', lat: 42.5048, lon: 27.4626 },
+  { name: 'Русе', lat: 43.8487, lon: 25.9563 },
+  { name: 'Стара Загора', lat: 42.4258, lon: 25.6345 },
+  { name: 'Плевен', lat: 43.417, lon: 24.6067 },
+  { name: 'Добрич', lat: 43.5726, lon: 27.8273 },
+  { name: 'Сливен', lat: 42.6817, lon: 26.3229 },
+  { name: 'Шумен', lat: 43.2712, lon: 26.9361 },
+  { name: 'Перник', lat: 42.6053, lon: 23.0378 },
+  { name: 'Хасково', lat: 41.9344, lon: 25.5554 },
+  { name: 'Ямбол', lat: 42.4842, lon: 26.5035 },
+  { name: 'Пазарджик', lat: 42.1925, lon: 24.3336 },
+  { name: 'Благоевград', lat: 42.0209, lon: 23.0943 },
+  { name: 'Велико Търново', lat: 43.0757, lon: 25.6172 },
+  { name: 'Враца', lat: 43.2102, lon: 23.5529 },
+  { name: 'Габрово', lat: 42.8742, lon: 25.3187 },
+  { name: 'Видин', lat: 43.9961, lon: 22.8671 },
+  { name: 'Монтана', lat: 43.4085, lon: 23.2257 },
+  { name: 'Ловеч', lat: 43.1367, lon: 24.7142 },
+  { name: 'Силистра', lat: 44.117, lon: 27.2606 },
+  { name: 'Търговище', lat: 43.2467, lon: 26.5728 },
+  { name: 'Разград', lat: 43.5333, lon: 26.5167 },
+  { name: 'Смолян', lat: 41.5744, lon: 24.712 },
+  { name: 'Кърджали', lat: 41.6333, lon: 25.3667 },
+  { name: 'Кюстендил', lat: 42.2833, lon: 22.6833 }
+];
+
 /**
  * Станция, която може да участва в температурното поле:
  * активна (до 1 час), без съмнителни стойности и с валидна температура.
@@ -95,32 +124,29 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
 
-  const img = ctx.createImageData(W, H);
   const [[minLat, minLon], [maxLat, maxLon]] = FIELD_BOUNDS;
   const cosLat = Math.cos((((minLat + maxLat) / 2) * Math.PI) / 180);
-  const GRID = 70;
-  const OFFSET = 35;
-  const grid: TempPoint[] = [];
 
+  const idwAt = (lat: number, lon: number): number => {
+    let wSum = 0;
+    let vSum = 0;
+    for (const p of pts) {
+      const dx = (p.lon - lon) * cosLat;
+      const dy = p.lat - lat;
+      const d2 = dx * dx + dy * dy + 1e-4;
+      const w = 1 / d2;
+      wSum += w;
+      vSum += w * p.t;
+    }
+    return vSum / wSum;
+  };
+
+  const img = ctx.createImageData(W, H);
   for (let y = 0; y < H; y++) {
     const lat = maxLat - (y / (H - 1)) * (maxLat - minLat);
     for (let x = 0; x < W; x++) {
       const lon = minLon + (x / (W - 1)) * (maxLon - minLon);
-      let wSum = 0;
-      let vSum = 0;
-      for (const p of pts) {
-        const dx = (p.lon - lon) * cosLat;
-        const dy = p.lat - lat;
-        const d2 = dx * dx + dy * dy + 1e-4;
-        const w = 1 / d2;
-        wSum += w;
-        vSum += w * p.t;
-      }
-      const v = vSum / wSum;
-      if ((x - OFFSET) % GRID === 0 && (y - OFFSET) % GRID === 0) {
-        grid.push({ lat, lon, t: Math.round(v * 10) / 10 });
-      }
-      const [r, g, b] = tempRgb(v);
+      const [r, g, b] = tempRgb(idwAt(lat, lon));
       const i = (y * W + x) * 4;
       img.data[i] = r;
       img.data[i + 1] = g;
@@ -128,15 +154,17 @@ export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
       img.data[i + 3] = 255;
     }
   }
-
-  if (!grid.length) return null;
-  let min = grid[0];
-  let max = grid[0];
-  for (const p of grid) {
-    if (p.t < min.t) min = p;
-    if (p.t > max.t) max = p;
-  }
-
   ctx.putImageData(img, 0, 0);
-  return { url: canvas.toDataURL('image/png'), bounds: FIELD_BOUNDS, count: pts.length, min, max, grid };
+
+  const cities = CITIES.map((c) => ({
+    ...c,
+    t: Math.round(idwAt(c.lat, c.lon) * 10) / 10
+  }));
+
+  return {
+    url: canvas.toDataURL('image/png'),
+    bounds: FIELD_BOUNDS,
+    count: pts.length,
+    cities
+  };
 }
