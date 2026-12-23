@@ -132,39 +132,40 @@ export function MapView({ nodes, onSelect }: Props) {
   };
   const def = fieldDef(fieldMetric);
 
-  // Плочки: CARTO по подразбиране (OSM понякога връща 200 "Access blocked" PNG,
-  // което Leaflet не отчита като tileerror). При грешка пробваме OSM като резервен.
+  // Плочки: OSM.de по подразбиране (без API key). При грешка -> Esri (светла/тъмна
+  // според темата). OSM/CARTO понякога връщат 200 с блокираща картинка, затова
+  // първичният избор е доставчик без такова поведение.
   const addTiles = (m: L.Map) => {
     const light = () => document.documentElement.classList.contains('light');
-    const cartoUrl = () =>
-      `https://{s}.basemaps.cartocdn.com/${light() ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png`;
-    let carto: L.TileLayer | null = L.tileLayer(cartoUrl(), {
-      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-      maxZoom: 19,
-      subdomains: 'abcd'
-    }).addTo(m);
-    let cartoErrors = 0;
-    carto.on('tileerror', () => {
-      cartoErrors += 1;
-      if (cartoErrors < 4 || tilesFailed.current) return;
+    const esriUrl = () =>
+      `https://services.arcgisonline.com/ArcGIS/rest/services/${
+        light() ? 'Canvas/World_Light_Gray_Base' : 'Canvas/World_Dark_Gray_Base'
+      }/MapServer/tile/{z}/{y}/{x}`;
+    let errors = 0;
+    let primary: L.TileLayer | null = L.tileLayer(
+      'https://tile.openstreetmap.de/{z}/{x}/{y}.png',
+      { attribution: '&copy; OpenStreetMap contributors', maxZoom: 19 }
+    ).addTo(m);
+    primary.on('tileerror', () => {
+      errors += 1;
+      if (errors < 4 || tilesFailed.current) return;
       tilesFailed.current = true;
-      if (carto) {
-        m.removeLayer(carto);
-        carto = null;
+      if (primary) {
+        m.removeLayer(primary);
+        primary = null;
       }
-      const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        attribution: '&copy; OpenStreetMap contributors',
-        maxZoom: 19
+      let fallback: L.TileLayer | null = L.tileLayer(esriUrl(), {
+        attribution: 'Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ',
+        maxZoom: 16
       }).addTo(m);
-      osm.on('tileerror', () => setTilesError(true));
+      fallback.on('tileerror', () => setTilesError(true));
+      const obs = new MutationObserver(() => {
+        if (!fallback) return;
+        fallback.setUrl(esriUrl());
+      });
+      obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+      m.on('unload', () => obs.disconnect());
     });
-    // При смяна на тема обновяваме стила на плочките.
-    const obs = new MutationObserver(() => {
-      if (!carto) return;
-      carto.setUrl(cartoUrl());
-    });
-    obs.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    m.on('unload', () => obs.disconnect());
   };
 
   useEffect(() => {

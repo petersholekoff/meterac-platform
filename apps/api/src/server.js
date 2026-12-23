@@ -30,7 +30,10 @@ await app.register(fastifyHelmet, {
         'data:',
         'blob:',
         'https://tile.openstreetmap.org',
+        'https://tile.openstreetmap.de',
         'https://*.basemaps.cartocdn.com',
+        'https://server.arcgisonline.com',
+        'https://services.arcgisonline.com',
         'https://meter.ac'
       ],
       mediaSrc: ["'self'", 'https://meter.ac'],
