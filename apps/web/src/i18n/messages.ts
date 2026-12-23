@@ -90,6 +90,9 @@ const bg: Dict = {
   'map.legendOffline': 'офлайн',
   'map.openStation': 'Отвори станцията →',
   'map.pressure': 'Налягане',
+  'map.layerStations': 'Станции',
+  'map.layerTemp': 'Температура',
+  'map.tempNote': 'IDW интерполация · {n} станции',
 
   'about.title': 'За METER.AC',
   'about.intro':
@@ -225,6 +228,9 @@ const en: Dict = {
   'map.legendOffline': 'offline',
   'map.openStation': 'Open station →',
   'map.pressure': 'Pressure',
+  'map.layerStations': 'Stations',
+  'map.layerTemp': 'Temperature',
+  'map.tempNote': 'IDW interpolation · {n} stations',
 
   'about.title': 'About METER.AC',
   'about.intro':

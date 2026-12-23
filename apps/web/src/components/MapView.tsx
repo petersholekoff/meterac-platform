@@ -4,6 +4,7 @@ import 'leaflet/dist/leaflet.css';
 import type { ApiNode } from '../types';
 import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
+import { renderTemperatureField, tempGradientCss, TEMP_MAX, TEMP_MIN } from '../temperature';
 
 interface Props {
   nodes: ApiNode[];
@@ -33,6 +34,8 @@ export function MapView({ nodes, onSelect }: Props) {
   const layer = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelect);
   const [filter, setFilter] = useState<StatusFilter>('all');
+  const [mode, setMode] = useState<'stations' | 'temp'>('stations');
+  const overlay = useRef<L.ImageOverlay | null>(null);
   onSelectRef.current = onSelect;
 
   useEffect(() => {
@@ -56,8 +59,22 @@ export function MapView({ nodes, onSelect }: Props) {
 
   useEffect(() => {
     const l = layer.current;
-    if (!l) return;
+    const m = map.current;
+    if (!l || !m) return;
     l.clearLayers();
+    if (overlay.current) {
+      overlay.current.remove();
+      overlay.current = null;
+    }
+
+    if (mode === 'temp') {
+      const field = renderTemperatureField(nodes);
+      if (field) {
+        overlay.current = L.imageOverlay(field.url, field.bounds, { opacity: 0.65 }).addTo(m);
+      }
+      return;
+    }
+
     for (const n of nodes) {
       if (n.lat == null || n.lon == null) continue;
       if (!matchesFilter(n, filter)) continue;
@@ -88,7 +105,7 @@ export function MapView({ nodes, onSelect }: Props) {
       });
       marker.addTo(l);
     }
-  }, [nodes, filter, t]);
+  }, [nodes, filter, t, mode]);
 
   return (
     <div className="relative">
@@ -96,32 +113,69 @@ export function MapView({ nodes, onSelect }: Props) {
         ref={el}
         className="h-[70vh] min-h-[420px] w-full overflow-hidden rounded-2xl border border-line/50"
       />
-      <div className="absolute right-3 top-3 z-[500] flex flex-wrap gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
-        {FILTERS.map((f) => {
-          const count = nodes.filter((n) => matchesFilter(n, f.key)).length;
-          return (
+      <div className="absolute right-3 top-3 z-[500] flex flex-col items-end gap-1">
+        <div className="flex gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
+          {(
+            [
+              { key: 'stations', label: t('map.layerStations') },
+              { key: 'temp', label: t('map.layerTemp') }
+            ] as const
+          ).map((item) => (
             <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
+              key={item.key}
+              onClick={() => setMode(item.key)}
               className={`rounded-md px-2 py-1 font-semibold transition ${
-                filter === f.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
+                mode === item.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
               }`}
             >
-              {t(f.labelKey)} {count}
+              {item.label}
             </button>
-          );
-        })}
+          ))}
+        </div>
+        {mode === 'stations' && (
+          <div className="flex flex-wrap gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
+            {FILTERS.map((f) => {
+              const count = nodes.filter((n) => matchesFilter(n, f.key)).length;
+              return (
+                <button
+                  key={f.key}
+                  onClick={() => setFilter(f.key)}
+                  className={`rounded-md px-2 py-1 font-semibold transition ${
+                    filter === f.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
+                  }`}
+                >
+                  {t(f.labelKey)} {count}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
-      <div className="pointer-events-none absolute bottom-4 left-4 z-[500] flex flex-wrap gap-3 rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
-        <span className="flex items-center gap-1.5">
-          <i className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />{' '}
-          {t('map.legendActive')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="inline-block h-2.5 w-2.5 rounded-full bg-subtle" />{' '}
-          {t('map.legendOffline')}
-        </span>
-      </div>
+      {mode === 'stations' ? (
+        <div className="pointer-events-none absolute bottom-4 left-4 z-[500] flex flex-wrap gap-3 rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />{' '}
+            {t('map.legendActive')}
+          </span>
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block h-2.5 w-2.5 rounded-full bg-subtle" />{' '}
+            {t('map.legendOffline')}
+          </span>
+        </div>
+      ) : (
+        <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
+          <div className="flex items-center justify-between gap-2">
+            <span>{TEMP_MIN} °C</span>
+            <span>{TEMP_MAX} °C</span>
+          </div>
+          <div className="mt-1 h-2 w-44 rounded-full" style={{ background: tempGradientCss() }} />
+          <p className="mt-1 text-[10px] text-subtle">
+            {t('map.tempNote', {
+              n: nodes.filter((n) => n.t != null && n.lat != null).length
+            })}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
