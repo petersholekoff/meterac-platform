@@ -108,6 +108,8 @@ export function MapView({ nodes, onSelect }: Props) {
   const [playing, setPlaying] = useState(true);
   const [speed, setSpeed] = useState(1);
   const [fieldMetric, setFieldMetric] = useState('t');
+  const [tilesError, setTilesError] = useState(false);
+  const tilesFailed = useRef(false);
   const tlCache = useRef(new Map<string, FieldImage>());
   const moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const modeRef = useRef(mode);
@@ -130,6 +132,32 @@ export function MapView({ nodes, onSelect }: Props) {
   };
   const def = fieldDef(fieldMetric);
 
+  // Плочки: OSM, а при грешки автоматично преминаваме към CARTO (тъмна/светла
+  // според темата), за да не остава картата празна при блокиран достъп до OSM.
+  const addTiles = (m: L.Map) => {
+    let errors = 0;
+    const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(m);
+    osm.on('tileerror', () => {
+      errors += 1;
+      if (errors < 4 || tilesFailed.current) return;
+      tilesFailed.current = true;
+      m.removeLayer(osm);
+      const light = document.documentElement.classList.contains('light');
+      const carto = L.tileLayer(
+        `https://{s}.basemaps.cartocdn.com/${light ? 'light_all' : 'dark_all'}/{z}/{x}/{y}.png`,
+        {
+          attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+          maxZoom: 19,
+          subdomains: 'abcd'
+        }
+      ).addTo(m);
+      carto.on('tileerror', () => setTilesError(true));
+    });
+  };
+
   useEffect(() => {
     if (!el.current || map.current) return;
     const bounds = L.latLngBounds(BULGARIA_BOUNDS);
@@ -140,10 +168,7 @@ export function MapView({ nodes, onSelect }: Props) {
       zoomDelta: 0.5
     }).fitBounds(bounds);
     m.setMinZoom(m.getBoundsZoom(bounds));
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19
-    }).addTo(m);
+    addTiles(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
     const observer = new ResizeObserver(() => m.invalidateSize());
@@ -435,6 +460,12 @@ export function MapView({ nodes, onSelect }: Props) {
           </div>
         )}
       </div>
+
+      {tilesError && (
+        <div className="pointer-events-none absolute left-1/2 top-2 z-[600] -translate-x-1/2 rounded-full bg-bg/90 px-3 py-1 text-xs font-semibold text-red-400 backdrop-blur">
+          {t('map.tilesError')}
+        </div>
+      )}
 
       {mode === 'stations' ? (
         <div className="pointer-events-none absolute bottom-4 left-4 z-[500] flex flex-wrap gap-3 rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
