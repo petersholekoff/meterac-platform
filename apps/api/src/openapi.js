@@ -16,12 +16,23 @@ export const openapi = {
   openapi: '3.0.3',
   info: {
     title: 'MeterAC Platform API',
-    version: '1.1.0',
+    version: '1.2.0',
     description:
       'JSON достъп до локалния архив на meter.ac: станции, времеви редове, качество на данните, камери и таймлапс.'
   },
   servers: [{ url: 'https://meterac.example' }, { url: 'http://127.0.0.1:8787' }],
   paths: {
+    '/api/health': {
+      get: {
+        summary: 'Здраве на системата',
+        description:
+          'Проверява базата, свежестта на последния current ingest (до 15 мин, статус ok) и свободното място на диска. 200 при ok, 503 при проблем.',
+        responses: {
+          200: { description: '{ ok: true, time, checks: { database, ingest, disk } }' },
+          503: { description: '{ ok: false, time, checks }' }
+        }
+      }
+    },
     '/api/summary': {
       get: {
         summary: 'Обобщение',

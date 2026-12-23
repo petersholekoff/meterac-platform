@@ -66,4 +66,9 @@ test('API отговаря на основните endpoint-и', async (t) => {
   assert.equal((await get('/api/nodes/N25')).status, 404);
   assert.equal((await get('/api/openapi.json')).body.openapi, '3.0.3');
   assert.match((await get('/api/docs')).body, /MeterAC/);
+  // Празна база без ingest → health е 503 с обяснение.
+  const health = await get('/api/health');
+  assert.equal(health.status, 503);
+  assert.equal(health.body.ok, false);
+  assert.equal(health.body.checks.ingest.ok, false);
 });

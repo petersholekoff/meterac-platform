@@ -1,12 +1,53 @@
 import Fastify from 'fastify';
 import fastifyStatic from '@fastify/static';
+import fastifyHelmet from '@fastify/helmet';
+import fastifyRateLimit from '@fastify/rate-limit';
 import fs from 'node:fs';
+import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { openDb, defaultDbPath, isPlausibleReading, seaPressure, SEASON_TEMP_DEVIATION } from '@meterac/core';
 import { openapi, renderDocs } from './openapi.js';
 
-const db = openDb(process.env.METERAC_DB || defaultDbPath);
-const app = Fastify({ logger: { level: 'warn' } });
+const dbPath = process.env.METERAC_DB || defaultDbPath;
+const db = openDb(dbPath);
+const app = Fastify({
+  logger: { level: 'warn' },
+  // Доверяваме X-Forwarded-For само на локалния прокси (Tailscale Funnel),
+  // за да не може клиент от LAN да подправи IP-то и да заобиколи rate limit-а.
+  trustProxy: (address) =>
+    address === '127.0.0.1' || address === '::1' || address === '::ffff:127.0.0.1'
+});
+
+await app.register(fastifyHelmet, {
+  crossOriginEmbedderPolicy: false,
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      scriptSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'"],
+      imgSrc: [
+        "'self'",
+        'data:',
+        'blob:',
+        'https://tile.openstreetmap.org',
+        'https://meter.ac'
+      ],
+      mediaSrc: ["'self'", 'https://meter.ac'],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'", 'data:'],
+      objectSrc: ["'none'"],
+      baseUri: ["'self'"],
+      frameAncestors: ["'none'"],
+      upgradeInsecureRequests: null
+    }
+  }
+});
+
+await app.register(fastifyRateLimit, {
+  global: true,
+  max: 600,
+  timeWindow: '1 minute'
+});
 
 const NODE_SELECT = `
   SELECT n.id, n.name, n.location, n.lat, n.lon, n.altitude, n.online, n.uptime30,
@@ -18,7 +59,6 @@ const NODE_SELECT = `
 `;
 
 const nodesStmt = db.prepare(`${NODE_SELECT} ORDER BY n.name COLLATE NOCASE`);
-const nodeByIdStmt = db.prepare(`${NODE_SELECT} WHERE n.id = ?`);
 const backfillStmt = db.prepare(`SELECT * FROM backfill WHERE node_id = ?`);
 const dailyStatsStmt = db.prepare(
   `SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last FROM daily WHERE node_id = ?`
@@ -143,6 +183,63 @@ function downsample(points, maxPoints = 1600) {
 
 const withShortCache = (reply, sec = 30) =>
   reply.header('Cache-Control', `public, max-age=${sec}, stale-while-revalidate=60`);
+
+const lastCurrentRunStmt = db.prepare(
+  `SELECT kind, status, started_at, finished_at, message FROM ingest_runs
+   WHERE kind = 'current' ORDER BY id DESC LIMIT 1`
+);
+const HEALTH_MAX_INGEST_AGE_MS = 15 * 60_000;
+const HEALTH_MIN_FREE_BYTES = 1024 ** 3; // 1 GB
+
+app.get('/api/health', { config: { rateLimit: false } }, async (_req, reply) => {
+  const now = Date.now();
+  const checks = {};
+  let ok = true;
+
+  try {
+    db.prepare('SELECT 1').get();
+    checks.database = { ok: true };
+  } catch (e) {
+    checks.database = { ok: false, error: String(e?.message ?? e) };
+    ok = false;
+  }
+
+  try {
+    const run = lastCurrentRunStmt.get() ?? null;
+    const ageMs = run?.finished_at != null ? now - run.finished_at : null;
+    const ingestOk =
+      !!run && run.status === 'ok' && ageMs != null && ageMs <= HEALTH_MAX_INGEST_AGE_MS;
+    checks.ingest = {
+      ok: ingestOk,
+      ageSec: ageMs != null ? Math.round(ageMs / 1000) : null,
+      status: run?.status ?? null,
+      finishedAt: run?.finished_at ?? null
+    };
+    if (!ingestOk) ok = false;
+  } catch (e) {
+    checks.ingest = { ok: false, error: String(e?.message ?? e) };
+    ok = false;
+  }
+
+  try {
+    const st = fs.statfsSync(path.dirname(dbPath));
+    const freeBytes = st.bavail * st.bsize;
+    const dbBytes = fs.statSync(dbPath).size;
+    const diskOk = freeBytes >= HEALTH_MIN_FREE_BYTES;
+    checks.disk = {
+      ok: diskOk,
+      freeGb: +(freeBytes / 1024 ** 3).toFixed(1),
+      dbGb: +(dbBytes / 1024 ** 3).toFixed(2)
+    };
+    if (!diskOk) ok = false;
+  } catch (e) {
+    checks.disk = { ok: false, error: String(e?.message ?? e) };
+    ok = false;
+  }
+
+  reply.code(ok ? 200 : 503).header('Cache-Control', 'no-store');
+  return { ok, time: now, checks };
+});
 
 app.get('/api/summary', async (_req, reply) => {
   const nodes = summaryStmt.get();
@@ -356,7 +453,7 @@ function timelapseCacheSet(key, data) {
   timelapseCacheBytes += size;
 }
 
-app.get('/api/timelapse', async (req, reply) => {
+app.get('/api/timelapse', { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } }, async (req, reply) => {
   const metric = String(req.query.metric ?? 't');
   const col = READINGS_COLS[metric];
   if (!col) return reply.code(400).send({ error: `unknown metric: ${metric}` });
@@ -481,7 +578,7 @@ app.get('/api/nodes/:id/quality', async (req, reply) => {
   };
 });
 
-app.get('/api/nodes/:id/series', async (req, reply) => {
+app.get('/api/nodes/:id/series', { config: { rateLimit: { max: 180, timeWindow: '1 minute' } } }, async (req, reply) => {
   const id = req.params.id;
   const metric = String(req.query.metric ?? 't');
   const resolution = req.query.res === 'daily' ? 'daily' : 'raw';

@@ -68,17 +68,20 @@ npm run ingest -- serve
 ## API
 
 ```
+GET /api/health
 GET /api/summary
 GET /api/nodes
 GET /api/nodes/:id
 GET /api/nodes/:id/series?metric=t|dew|p|p_raw|rh|pm25|pm10|cpm&res=raw|daily&from=&to=
 GET /api/nodes/:id/quality?from=&to=
-GET /api/timelapse?hours=24
+GET /api/timelapse?hours=24&metric=t|rh|p|pm25|cpm
 GET /api/cameras
 GET /api/openapi.json
 ```
 
 Човешки четирима документация: `/api/docs`.
+
+API-то има глобален rate limit (600 заявки/мин. на IP), по-строги лимити за `/api/timelapse` (60/мин.) и `/api/nodes/:id/series` (180/мин.), както и security headers чрез `@fastify/helmet` (CSP, HSTS, X-Content-Type-Options и др.).
 
 ## Деплой (тази машина)
 
@@ -86,6 +89,8 @@ GET /api/openapi.json
 - Tailscale Funnel дава публичния HTTPS адрес (`tailscale funnel 8787`)
 - cron обновява данните: current на 5 мин, daily в 02:15, камери на 6 ч
 - Скрипт-обвивка: `scripts/cron-ingest.sh`
+- cron прави дневен backup на базата в 03:30 към `data/backups` (`scripts/backup-db.sh`): онлайн SQLite backup → локален `quick_check` → zstd архив + sha256, пази последните 7 дни
+- cron проверява здравето на API-то на 15 мин (`scripts/health-check.sh`): `/api/health` проверява DB, свежестта на последния `current` ingest (≤15 мин, статус `ok`) и свободното място на диска; логва в `data/health.log` (при `METERAC_ALERT_WEBHOOK` праща и известие)
 
 ## Източници на данни
 
