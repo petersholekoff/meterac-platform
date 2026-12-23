@@ -201,13 +201,16 @@ export function MapView({ nodes, onSelect }: Props) {
         regions.current?.bringToFront();
       };
       draw();
+      // Още едно чертане след първия layout (шрифтове, скролбар, размери на контейнера).
+      const raf = requestAnimationFrame(draw);
       const onMove = () => {
         clearTimeout(timer);
         timer = setTimeout(draw, 200);
       };
-      m.on('moveend zoomend', onMove);
+      m.on('moveend zoomend resize', onMove);
       return () => {
-        m.off('moveend zoomend', onMove);
+        cancelAnimationFrame(raf);
+        m.off('moveend zoomend resize', onMove);
         clearTimeout(timer);
       };
     }
