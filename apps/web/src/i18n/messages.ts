@@ -85,10 +85,8 @@ const bg: Dict = {
 
   'map.all': 'Всички',
   'map.active': 'Активни',
-  'map.online': 'Онлайн',
   'map.offline': 'Офлайн',
   'map.legendActive': 'активна',
-  'map.legendOnline': 'онлайн без данни',
   'map.legendOffline': 'офлайн',
   'map.openStation': 'Отвори станцията →',
   'map.pressure': 'Налягане',
@@ -222,10 +220,8 @@ const en: Dict = {
 
   'map.all': 'All',
   'map.active': 'Active',
-  'map.online': 'Online',
   'map.offline': 'Offline',
   'map.legendActive': 'active',
-  'map.legendOnline': 'online, no data',
   'map.legendOffline': 'offline',
   'map.openStation': 'Open station →',
   'map.pressure': 'Pressure',

@@ -12,20 +12,18 @@ interface Props {
 
 const BULGARIA: [number, number] = [42.7339, 25.4858];
 
-type StatusFilter = 'all' | 'active' | 'online' | 'offline';
+type StatusFilter = 'all' | 'active' | 'offline';
 
 const FILTERS: { key: StatusFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'map.all' },
   { key: 'active', labelKey: 'map.active' },
-  { key: 'online', labelKey: 'map.online' },
   { key: 'offline', labelKey: 'map.offline' }
 ];
 
 const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
   if (filter === 'all') return true;
   if (filter === 'active') return n.active === 1;
-  if (filter === 'online') return n.active !== 1 && n.online === 1;
-  return n.active !== 1 && n.online !== 1;
+  return n.active !== 1;
 };
 
 export function MapView({ nodes, onSelect }: Props) {
@@ -63,7 +61,7 @@ export function MapView({ nodes, onSelect }: Props) {
     for (const n of nodes) {
       if (n.lat == null || n.lon == null) continue;
       if (!matchesFilter(n, filter)) continue;
-      const color = n.active === 1 ? '#34D399' : n.online === 1 ? '#FACC15' : '#6B7280';
+      const color = n.active === 1 ? '#34D399' : '#6B7280';
       const marker = L.circleMarker([n.lat, n.lon], {
         radius: 6,
         color,
@@ -118,10 +116,6 @@ export function MapView({ nodes, onSelect }: Props) {
         <span className="flex items-center gap-1.5">
           <i className="inline-block h-2.5 w-2.5 rounded-full bg-emerald-400" />{' '}
           {t('map.legendActive')}
-        </span>
-        <span className="flex items-center gap-1.5">
-          <i className="inline-block h-2.5 w-2.5 rounded-full bg-yellow-400" />{' '}
-          {t('map.legendOnline')}
         </span>
         <span className="flex items-center gap-1.5">
           <i className="inline-block h-2.5 w-2.5 rounded-full bg-subtle" />{' '}
