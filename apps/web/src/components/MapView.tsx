@@ -63,6 +63,9 @@ export function MapView({ nodes, onSelect }: Props) {
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.LayerGroup | null>(null);
   const regions = useRef<L.GeoJSON | null>(null);
+  const maskLayer = useRef<L.GeoJSON | null>(null);
+  const outline = useRef<GeoJSON.Polygon | GeoJSON.MultiPolygon | null>(null);
+  const [dataVersion, setDataVersion] = useState(0);
   const onSelectRef = useRef(onSelect);
   const [filter, setFilter] = useState<StatusFilter>('all');
   const [mode, setMode] = useState<'stations' | 'temp'>('stations');
@@ -94,26 +97,58 @@ export function MapView({ nodes, onSelect }: Props) {
     };
   }, []);
 
-  // Граници на областите (зареждат се веднъж).
+  // Граници на областите + затъмняване извън България (зареждат се веднъж).
   useEffect(() => {
     let cancelled = false;
-    fetch('/bg-oblasti.geojson')
-      .then((r) => r.json())
-      .then((data) => {
+    Promise.all([
+      fetch('/bg-oblasti.geojson').then((r) => r.json()),
+      fetch('/bg-outline.geojson').then((r) => r.json())
+    ])
+      .then(([oblasti, outlineData]) => {
         if (cancelled || !map.current) return;
-        regions.current = L.geoJSON(data, {
+        const geometry = outlineData.features[0].geometry as
+          | GeoJSON.Polygon
+          | GeoJSON.MultiPolygon;
+        outline.current = geometry;
+
+        const polygons =
+          geometry.type === 'Polygon' ? [geometry.coordinates] : geometry.coordinates;
+        const rings = polygons.map((p) => p[0]);
+        const worldRing: [number, number][] = [
+          [-180, -85],
+          [180, -85],
+          [180, 85],
+          [-180, 85],
+          [-180, -85]
+        ];
+        const mask: GeoJSON.Feature = {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'Polygon', coordinates: [worldRing, ...rings] }
+        };
+        maskLayer.current = L.geoJSON(mask, {
+          style: { stroke: false, fillColor: '#0B0D12', fillOpacity: 0.5 },
+          interactive: false
+        }).addTo(map.current);
+
+        regions.current = L.geoJSON(oblasti, {
           style: { color: '#1E293B', weight: 1, opacity: 0.75, fillOpacity: 0 },
           onEachFeature: (feature, l) => {
-            const name = OBLASTI_BG[feature.properties?.shapeName] ?? feature.properties?.shapeName;
+            const name =
+              OBLASTI_BG[feature.properties?.shapeName] ?? feature.properties?.shapeName;
             if (name) l.bindTooltip(name, { sticky: true });
           }
         }).addTo(map.current);
+
+        setDataVersion((v) => v + 1);
       })
       .catch(() => {});
     return () => {
       cancelled = true;
       regions.current?.remove();
       regions.current = null;
+      maskLayer.current?.remove();
+      maskLayer.current = null;
     };
   }, []);
 
@@ -131,10 +166,14 @@ export function MapView({ nodes, onSelect }: Props) {
       let timer: ReturnType<typeof setTimeout> | undefined;
       const draw = () => {
         const b = m.getBounds();
-        const field = renderTemperatureField(nodes, [
-          [b.getSouth(), b.getWest()],
-          [b.getNorth(), b.getEast()]
-        ]);
+        const field = renderTemperatureField(
+          nodes,
+          [
+            [b.getSouth(), b.getWest()],
+            [b.getNorth(), b.getEast()]
+          ],
+          outline.current
+        );
         if (!field) return;
         if (overlay.current) {
           overlay.current.setBounds(L.latLngBounds(field.bounds));
@@ -205,7 +244,7 @@ export function MapView({ nodes, onSelect }: Props) {
       });
       marker.addTo(l);
     }
-  }, [nodes, filter, t, mode]);
+  }, [nodes, filter, t, mode, dataVersion]);
 
   return (
     <div className="relative">

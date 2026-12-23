@@ -113,7 +113,8 @@ export function usableForField(
  */
 export function renderTemperatureField(
   nodes: ApiNode[],
-  bounds: [[number, number], [number, number]]
+  bounds: [[number, number], [number, number]],
+  outline?: GeoJSON.Polygon | GeoJSON.MultiPolygon | null
 ): TempField | null {
   const pts = nodes.filter(usableForField);
   if (pts.length < 3) return null;
@@ -168,6 +169,33 @@ export function renderTemperatureField(
     }
   }
   ctx.putImageData(img, 0, 0);
+
+  // Изрязване по границата на България (ако имаме контура).
+  if (outline) {
+    const off = document.createElement('canvas');
+    off.width = W;
+    off.height = H;
+    off.getContext('2d')?.putImageData(img, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    ctx.drawImage(off, 0, 0);
+    ctx.globalCompositeOperation = 'destination-in';
+    ctx.beginPath();
+    const polygons =
+      outline.type === 'Polygon' ? [outline.coordinates] : outline.coordinates;
+    for (const poly of polygons) {
+      for (const ring of poly) {
+        ring.forEach(([lon, lat], i) => {
+          const x = ((lon - minLon) / lonSpan) * (W - 1);
+          const y = ((maxLat - lat) / latSpan) * (H - 1);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.closePath();
+      }
+    }
+    ctx.fill('evenodd');
+    ctx.globalCompositeOperation = 'source-over';
+  }
 
   const cities = CITIES.filter(
     (c) => c.lat >= minLat && c.lat <= maxLat && c.lon >= minLon && c.lon <= maxLon
