@@ -346,26 +346,31 @@ app.get('/api/timelapse', async (req, reply) => {
     )
     .all()
     .filter((s) => !suspectIds.has(s.id));
-  const stationIds = new Set(stations.map((s) => s.id));
+  const stationIds = stations.map((s) => s.id);
 
-  const rows = db
-    .prepare(
-      `SELECT node_id, ts, ${col} AS v FROM readings
-       WHERE ts BETWEEN ? AND ? AND ${col} IS NOT NULL
-         AND ${col} BETWEEN ${vMin} AND ${vMax}
-       ORDER BY node_id, ts`
-    )
-    .all(from - tol, to);
-
+  // Важно: филтърът по node_id пази достъпа до индекса (node_id, ts).
+  // Без него SQLite сканира целия индекс от ~94 млн. реда (~25 сек).
   const byNode = new Map();
-  for (const r of rows) {
-    if (!stationIds.has(r.node_id)) continue;
-    let arr = byNode.get(r.node_id);
-    if (!arr) {
-      arr = [];
-      byNode.set(r.node_id, arr);
+  const CHUNK = 400;
+  for (let i = 0; i < stationIds.length; i += CHUNK) {
+    const ids = stationIds.slice(i, i + CHUNK);
+    const ph = ids.map(() => '?').join(',');
+    const rows = db
+      .prepare(
+        `SELECT node_id, ts, ${col} AS v FROM readings
+         WHERE node_id IN (${ph}) AND ts BETWEEN ? AND ? AND ${col} IS NOT NULL
+           AND ${col} BETWEEN ${vMin} AND ${vMax}
+         ORDER BY node_id, ts`
+      )
+      .all(...ids, from - tol, to);
+    for (const r of rows) {
+      let arr = byNode.get(r.node_id);
+      if (!arr) {
+        arr = [];
+        byNode.set(r.node_id, arr);
+      }
+      arr.push(r);
     }
-    arr.push(r);
   }
 
   const series = stations.map((s) => ({
