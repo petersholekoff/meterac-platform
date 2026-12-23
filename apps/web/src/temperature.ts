@@ -61,7 +61,12 @@ export function tempGradientCss(): string {
 export function renderTemperatureField(nodes: ApiNode[]): TempField | null {
   const pts = nodes.filter(
     (n): n is ApiNode & { lat: number; lon: number; t: number } =>
-      n.lat != null && n.lon != null && n.t != null && n.t > -45 && n.t < 60
+      n.active === 1 &&
+      n.lat != null &&
+      n.lon != null &&
+      n.t != null &&
+      n.t > -45 &&
+      n.t < 60
   );
   if (pts.length < 3) return null;
 

@@ -178,7 +178,7 @@ export function MapView({ nodes, onSelect }: Props) {
           <div className="mt-1 h-2 w-44 rounded-full" style={{ background: tempGradientCss() }} />
           <p className="mt-1 text-[10px] text-subtle">
             {t('map.tempNote', {
-              n: nodes.filter((n) => n.t != null && n.lat != null).length
+              n: nodes.filter((n) => n.active === 1 && n.t != null && n.lat != null).length
             })}
           </p>
         </div>
