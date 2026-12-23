@@ -227,7 +227,7 @@ export function isPlausibleReading({ t, rh, pRaw, pSea, pm25, pm10, cpm }) {
   const ok = (v, min, max) => v == null || (Number.isFinite(v) && v >= min && v <= max);
   return (
     ok(t, -45, 60) &&
-    ok(rh, 0, 100) &&
+    ok(rh, 1, 100) &&
     ok(pRaw, 450, 1100) &&
     ok(pSea, 900, 1100) &&
     ok(pm25, 0, 2000) &&

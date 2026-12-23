@@ -146,4 +146,9 @@ test('isPlausibleReading отхвърля физически невъзможн�
     isPlausibleReading({ t: null, rh: null, pRaw: null, pSea: null, pm25: null, pm10: null, cpm: null }),
     true
   );
+  // RH = 0 е практически невъзможна в атмосферата (сензорът връща 0 при грешка).
+  assert.equal(
+    isPlausibleReading({ t: 5.8, rh: 0, pRaw: 950, pSea: 1022, pm25: 52, pm10: null, cpm: 34 }),
+    false
+  );
 });
