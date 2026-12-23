@@ -153,6 +153,8 @@ export function MapView({ nodes, onSelect }: Props) {
     const m = map.current;
     if (!m) return;
     const onMove = () => {
+      // Изгледът се промени - кешираните кадри вече не са валидни.
+      tlCache.current.clear();
       if (modeRef.current !== 'stations') setMoveTick((v) => v + 1);
     };
     m.on('moveend zoomend resize', onMove);
