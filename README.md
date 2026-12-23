@@ -1,70 +1,68 @@
 # MeterAC Platform
 
-Локална платформа за **архив, анализ и визуализация** на данните от [meter.ac](https://meter.ac) — мрежа от метеорологични и екологични сензорни станции в България.
+A self-hosted platform for **archiving, analyzing and visualizing** data from [meter.ac](https://meter.ac) — a network of meteorological and environmental sensor stations in Bulgaria.
 
-Публична инсталация: **https://meterac.example/**
+![Stations](docs/screenshot-stations.png)
 
-![Станции](docs/screenshot-stations.png)
+## Features
 
-## Функции
+- **Full archive** — 90M+ 5-minute records from 232 stations plus daily aggregates since 2018 in a local SQLite database
+- **Station charts** — 7 metrics × ranges 6H / 24H / 7D / 30D / 6M / 1Y / 10Y, automatically falling back to daily aggregates
+- **Comparison** — up to 4 stations on one chart (overlay with legend)
+- **Map** — all stations with status filters (active / online / offline)
+- **Cameras** — active cameras only (seen within the last 14 days), with poster frame and video
+- **Interpolated maps** — temperature, humidity, pressure, PM2.5 and radiation (IDW, clipped to Bulgaria's border)
+- **Timelapse** — the last 24 hours of the selected map, with exact date and time, playback and slider
+- **AQI** — European air quality index with PM2.5/PM10 colors
+- **Data quality** — 30d uptime, period coverage, number and longest missing gap
+- **Interface** — dark/light theme, Bulgarian/English, mobile navigation
+- **PWA** — installable on mobile, with an offline shell
+- **REST API** with OpenAPI documentation at `/api/docs`
+- **CSV export** of charts
 
-- **Пълен архив** — 90+ млн. 5-минутни записа от 232 станции + дневни агрегати от 2018 г. в собствена SQLite база
-- **Графики по станция** — 7 метрики × периоди 6H / 24H / 7D / 30D / 6M / 1Y / 10Y, с автоматично падане към дневни агрегати
-- **Сравнение** — до 4 станции в една графика (overlay с легенда)
-- **Карта** — всички станции с филтри по статус (активни / онлайн / офлайн)
-- **Камери** — само активните (до 14 дни), с постер кадър и видео
-- **Интерполирани карти** — температура, влажност, налягане, PM2.5 и радиация (IDW, изрязани по границата на България)
-- **Таймлапс** — последните 24 ч от избраната карта, с точна дата и час, плейбек и слайдер
-- **AQI** — европейски индекс за качество на въздуха с цветове за PM2.5/PM10
-- **Качество на данните** — uptime 30d, покритие за период, брой и най-дълга липсваща дупка
-- **Интерфейс** — тъмна/светла тема, български/английски, мобилна навигация
-- **PWA** — инсталируема на телефон, с офлайн shell
-- **REST API** с OpenAPI документация на `/api/docs`
-- **CSV експорт** на графиката
+## Stack
 
-## Стек
-
-| Слой | Технология |
+| Layer | Technology |
 |---|---|
-| База данни | SQLite (WAL) |
-| Ingest worker | Node.js (ESM), потоково парсване на CSV |
+| Database | SQLite (WAL) |
+| Ingest worker | Node.js (ESM), streaming CSV parsing |
 | API | Fastify |
-| Интерфейс | React + Vite + Tailwind CSS + ECharts + Leaflet |
-| Монорепо | npm workspaces |
-| Тестове / CI | `node --test` + GitHub Actions |
+| Frontend | React + Vite + Tailwind CSS + ECharts + Leaflet |
+| Monorepo | npm workspaces |
+| Tests / CI | `node --test` + GitHub Actions |
 
-## Структура
+## Project layout
 
 ```
 meterac-platform/
-├── packages/core/   # SQLite схема, клиент към meter.ac, парсери, формули (Psea, Tdew)
+├── packages/core/   # SQLite schema, meter.ac client, parsers, formulas (Psea, Tdew)
 ├── apps/ingest/     # worker: current / daily / backfill / cameras / serve
-├── apps/api/        # REST API (Fastify) + сервиране на web build-а
-└── apps/web/        # React интерфейс (i18n, PWA, карта, графики)
+├── apps/api/        # REST API (Fastify) + serves the web build
+└── apps/web/        # React interface (i18n, PWA, map, charts)
 ```
 
-## Стартиране
+## Getting started
 
 ```bash
 npm install
 
-# първоначално пълнене
+# initial population
 npm run ingest -- metadata
 npm run ingest -- current
-npm run ingest -- daily               # дневни агрегати за всички станции
-npm run ingest -- backfill            # пълна raw история за всички (няколко GB)
-npm run ingest -- backfill-retry      # само неуспешните/незавършени backfill-и
-npm run ingest -- cameras            # кои камери са активни
+npm run ingest -- daily               # daily aggregates for all stations
+npm run ingest -- backfill            # full raw history for all stations (several GB)
+npm run ingest -- backfill-retry      # only failed/unfinished backfills
+npm run ingest -- cameras             # which cameras are active
 
-# сървъри
-npm run dev:api                       # http://127.0.0.1:8787 (API + готовия интерфейс)
-npm run dev:web                       # http://127.0.0.1:5173 (dev режим с HMR)
+# servers
+npm run dev:api                       # http://127.0.0.1:8787 (API + built interface)
+npm run dev:web                       # http://127.0.0.1:5173 (dev mode with HMR)
 
-# непрекъснато обновяване (current на 5 мин, daily на 24 ч, камери на 6 ч)
+# continuous updates (current every 5 min, daily every 24 h, cameras every 6 h)
 npm run ingest -- serve
 ```
 
-Базата е SQLite във `data/meterac.db` (може да се смени с `METERAC_DB`).
+The database is stored in `data/meterac.db` (can be changed with `METERAC_DB`).
 
 ## API
 
@@ -80,56 +78,58 @@ GET /api/cameras
 GET /api/openapi.json
 ```
 
-Човешки четирима документация: `/api/docs`.
+Human-readable documentation: `/api/docs`.
 
-API-то има глобален rate limit (600 заявки/мин. на IP), по-строги лимити за `/api/timelapse` (60/мин.) и `/api/nodes/:id/series` (180/мин.), както и security headers чрез `@fastify/helmet` (CSP, HSTS, X-Content-Type-Options и др.).
+The API has a global rate limit (600 requests/min per IP), stricter limits for `/api/timelapse` (60/min) and `/api/nodes/:id/series` (180/min), as well as security headers via `@fastify/helmet` (CSP, HSTS, X-Content-Type-Options, etc.).
 
-## Деплой (тази машина)
+## Deployment
 
-- `meterac-api.service` (systemd) стартира API-то автоматично при boot
-- Tailscale Funnel дава публичния HTTPS адрес (`tailscale funnel 8787`)
-- cron обновява данните: current на 5 мин, daily в 02:15, камери на 6 ч
-- cron проверява за неуспешни backfill-и в 04:15 и ги повторя (`backfill-retry`; при липса на грешки не прави нищо)
-- Скрипт-обвивка: `scripts/cron-ingest.sh`
-- cron прави дневен backup на базата в 03:30 (`scripts/backup-db.sh`): онлайн SQLite backup → локален `quick_check` → zstd архив + sha256, пази последните 7 дни; целевата директория се задава с `METERAC_BACKUP_DIR` (може в gitignore-натия `data/backup.env`, който wrapper-ът зарежда)
-- cron проверява здравето на API-то на 15 мин (`scripts/health-check.sh`): `/api/health` проверява DB, свежестта на последния `current` ingest (≤15 мин, статус `ok`) и свободното място на диска; логва в `data/health.log` (при `METERAC_ALERT_WEBHOOK` праща и известие)
+Deployment-specific settings (public URL, backup directory, webhook URLs) are kept outside the repository:
 
-## Източници на данни
+- `meterac-api.service` (systemd) starts the API automatically on boot
+- Tailscale Funnel provides the public HTTPS address (`tailscale funnel 8787`); the origin used in OG tags and OpenAPI is derived at runtime from the incoming request, so no deployment hostname is committed
+- cron updates the data: current every 5 min, daily at 02:15, cameras every 6 h
+- cron retries failed backfills at 04:15 (`backfill-retry`; does nothing when there are no failures)
+- Wrapper script: `scripts/cron-ingest.sh`
+- cron makes a daily database backup at 03:30 (`scripts/backup-db.sh`): online SQLite backup → local `quick_check` → zstd archive + sha256, keeping the last 7 days; the target directory is configured with `METERAC_BACKUP_DIR` (may be placed in the gitignored `data/backup.env`, loaded by the wrapper)
+- cron checks API health every 15 min (`scripts/health-check.sh`): `/api/health` checks the DB, the freshness of the last `current` ingest (≤15 min, status `ok`) and free disk space; logs to `data/health.log` (sends a notification when `METERAC_ALERT_WEBHOOK` is set)
 
-- `https://meter.ac/gs/nodes/html/current.html` — текущи стойности за всички станции
-- `https://meter.ac/gs/nodes/{ID}/daily.txt` — дневни агрегати
-- `https://meter.ac/gs/nodes/{ID}/data.raw.php` — пълна история (~5 мин. резолюция)
-- `https://meter.ac/gs/metadata/nodes.csv` — метаданни (координати, надм. височина, сензори)
+## Data sources
 
-Сървърът на meter.ac не поддържа `Range`/query филтри, затова raw файловете се теглят цели и се кешират локално.
+- `https://meter.ac/gs/nodes/html/current.html` — current values for all stations
+- `https://meter.ac/gs/nodes/{ID}/daily.txt` — daily aggregates
+- `https://meter.ac/gs/nodes/{ID}/data.raw.php` — full history (~5 min resolution)
+- `https://meter.ac/gs/metadata/nodes.csv` — metadata (coordinates, altitude, sensors)
 
-## Скриншоти
+The meter.ac server does not support `Range`/query filters, so raw files are downloaded in full and cached locally.
+
+## Screenshots
 
 **Desktop**
 
-| Списък | Карта |
+| Stations | Map |
 |---|---|
-| ![Станции](docs/screenshot-stations.png) | ![Карта](docs/screenshot-map.png) |
+| ![Stations](docs/screenshot-stations.png) | ![Map](docs/screenshot-map.png) |
 
-| Станция с графика | Сравнение |
+| Station with chart | Comparison |
 |---|---|
-| ![Станция](docs/screenshot-node.png) | ![Сравнение](docs/screenshot-compare.png) |
+| ![Station](docs/screenshot-node.png) | ![Comparison](docs/screenshot-compare.png) |
 
-| Камери | За meter.ac |
+| Cameras | About meter.ac |
 |---|---|
-| ![Камери](docs/screenshot-cameras.png) | ![За meter.ac](docs/screenshot-about.png) |
+| ![Cameras](docs/screenshot-cameras.png) | ![About meter.ac](docs/screenshot-about.png) |
 
-| Температурна карта | Таймлапс (24 ч) |
+| Temperature map | Timelapse (24 h) |
 |---|---|
-| ![Температура](docs/screenshot-temperature.png) | ![Таймлапс](docs/screenshot-timelapse.png) |
+| ![Temperature](docs/screenshot-temperature.png) | ![Timelapse](docs/screenshot-timelapse.png) |
 
 **Mobile**
 
-| Станции | Карта | Станция | Сравнение |
+| Stations | Map | Station | Comparison |
 |---|---|---|---|
-| ![Станции](docs/screenshot-mobile.png) | ![Карта](docs/screenshot-mobile-map.png) | ![Станция](docs/screenshot-mobile-node.png) | ![Сравнение](docs/screenshot-mobile-compare.png) |
+| ![Stations](docs/screenshot-mobile.png) | ![Map](docs/screenshot-mobile-map.png) | ![Station](docs/screenshot-mobile-node.png) | ![Comparison](docs/screenshot-mobile-compare.png) |
 
-## Лиценз
+## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE) — кодът може да се ползва само за некомерсиални цели.
-За комерсиална употреба е нужен отделен платен лиценз.
+[PolyForm Noncommercial 1.0.0](LICENSE) — the code may only be used for noncommercial purposes.
+Commercial use requires a separate paid license.

@@ -20,7 +20,7 @@ export const openapi = {
     description:
       'JSON достъп до локалния архив на meter.ac: станции, времеви редове, качество на данните, камери и таймлапс.'
   },
-  servers: [{ url: 'https://meterac.example' }, { url: 'http://127.0.0.1:8787' }],
+  servers: [{ url: '/' }],
   paths: {
     '/api/health': {
       get: {

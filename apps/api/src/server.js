@@ -403,14 +403,16 @@ app.get('/api/nodes/:id', async (req, reply) => {
   };
 });
 
-app.get('/api/openapi.json', async (_req, reply) => {
+app.get('/api/openapi.json', async (req, reply) => {
   withShortCache(reply, 300);
-  return openapi;
+  return { ...openapi, servers: [{ url: publicOrigin(req) }] };
 });
 
-app.get('/api/docs', async (_req, reply) => {
+app.get('/api/docs', async (req, reply) => {
   withShortCache(reply, 300);
-  return reply.type('text/html; charset=utf-8').send(renderDocs(openapi));
+  return reply
+    .type('text/html; charset=utf-8')
+    .send(renderDocs({ ...openapi, servers: [{ url: publicOrigin(req) }] }));
 });
 
 // In-memory кеш за таймлапс: ограничен по брой записи и общ размер (JSON байтове).
@@ -624,12 +626,41 @@ app.get('/api/nodes/:id/series', { config: { rateLimit: { max: 180, timeWindow: 
 
 const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
 if (fs.existsSync(webDist)) {
+  const indexFile = path.join(webDist, 'index.html');
+  const sendIndex = (req, reply) => {
+    const html = fs
+      .readFileSync(indexFile, 'utf8')
+      .replaceAll('__METERAC_ORIGIN__', publicOrigin(req));
+    return reply
+      .type('text/html; charset=utf-8')
+      .header('Cache-Control', 'no-cache')
+      .send(html);
+  };
+
   // Всичко под /api, което не съществува, връща JSON 404 (преди SPA fallback-а).
   app.all('/api/*', async (_req, reply) => reply.code(404).send({ error: 'not found' }));
+  app.get('/', sendIndex);
+  app.get('/index.html', sendIndex);
   await app.register(fastifyStatic, { root: webDist });
-  app.setNotFoundHandler((_req, reply) => reply.sendFile('index.html'));
+  app.setNotFoundHandler((req, reply) => {
+    if (req.method === 'GET' || req.method === 'HEAD') return sendIndex(req, reply);
+    return reply.code(404).send({ error: 'not found' });
+  });
 }
 
 const port = process.env.PORT ? Number(process.env.PORT) : 8787;
+
+/**
+ * Origine-ът, с който е достъпено API-то (за OG таговете и OpenAPI).
+ * Деплоймент-специфичният адрес не се пази в репото; взима се от заявката.
+ */
+function publicOrigin(req) {
+  const hostHeader = String(req.headers.host || '');
+  const validHost = /^(?:[A-Za-z0-9.-]+|\[[0-9A-Fa-f:]+\])(?::\d+)?$/.test(hostHeader);
+  const host = validHost ? hostHeader : '127.0.0.1:8787';
+  const protocol = req.protocol === 'https' ? 'https' : 'http';
+  return `${protocol}://${host}`;
+}
+
 const address = await app.listen({ port, host: process.env.HOST || '0.0.0.0' });
 console.log(`API listening on ${address}`);

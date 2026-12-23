@@ -16,18 +16,18 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Инсталиране на зависимости
+      - name: Install dependencies
         run: npm ci
 
-      - name: Проверка на backend синтаксиса
+      - name: Check backend syntax
         run: |
           node --check apps/api/src/server.js
           node --check apps/ingest/src/index.js
           node --check packages/core/src/meter.js
           node --check packages/core/src/db.js
 
-      - name: Build на frontend
+      - name: Build frontend
         run: npm run build:web
 
-      - name: Тестове
+      - name: Run tests
         run: npm test
