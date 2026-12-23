@@ -312,12 +312,22 @@ app.get('/api/docs', async (_req, reply) =>
   reply.type('text/html; charset=utf-8').send(renderDocs(openapi))
 );
 
+const timelapseCache = new Map(); // key `${metric}:${hours}` -> { at, data }
+const TIMELAPSE_TTL_MS = 60_000;
+
 app.get('/api/timelapse', async (req, reply) => {
   const metric = String(req.query.metric ?? 't');
   const col = READINGS_COLS[metric];
   if (!col) return reply.code(400).send({ error: `unknown metric: ${metric}` });
   const [vMin, vMax] = METRIC_RANGES[metric];
   const hours = Math.min(24 * 30, Math.max(1, Number(req.query.hours) || 24));
+  const bust = req.query._ != null;
+  const key = `${metric}:${hours}`;
+  const cached = !bust && timelapseCache.get(key);
+  if (cached && Date.now() - cached.at < TIMELAPSE_TTL_MS) {
+    withShortCache(reply, 60);
+    return cached.data;
+  }
   const step = 300_000;
   const tol = 15 * 60_000;
   const to = Date.now();
@@ -378,8 +388,10 @@ app.get('/api/timelapse', async (req, reply) => {
     frames.push({ ts, values });
   }
 
+  const data = { from: start, to, step, stations, frames };
+  timelapseCache.set(key, { at: Date.now(), data });
   withShortCache(reply, 60);
-  return { from: start, to, step, stations, frames };
+  return data;
 });
 
 app.get('/api/nodes/:id/quality', async (req, reply) => {
