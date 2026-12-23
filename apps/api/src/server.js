@@ -207,11 +207,18 @@ app.get('/api/timelapse', async (req, reply) => {
   const from = to - hours * 3600_000;
   const start = Math.ceil(from / step) * step;
 
+  const suspectIds = new Set(
+    enrichedNodes()
+      .rows.filter((r) => r.suspect === 1)
+      .map((r) => r.id)
+  );
+
   const stations = db
     .prepare(
       'SELECT id, name, lat, lon FROM nodes WHERE lat IS NOT NULL AND lon IS NOT NULL ORDER BY id'
     )
-    .all();
+    .all()
+    .filter((s) => !suspectIds.has(s.id));
 
   const stmt = db.prepare(
     `SELECT ts, ${col} AS v FROM readings
