@@ -6,13 +6,13 @@
  * - прави междинно копие на локалния диск (там `PRAGMA quick_check` е бърз), после го компресира
  *   директно към диска за бекъпи (sequential write вместо бавни random четения по FUSE/NTFS);
  * - проверява целостта на локалното копие с PRAGMA quick_check;
- * - записва sha256 и пази последните N (по подразбиране 7) архива, триейки по-старите;
+ * - записва sha256 и пази последните N (по подразбиране 2) архива, триейки по-старите;
  * - логва в data/backup.log.
  *
  * Env:
  *   METERAC_DB            път до базата (по подразбиране data/meterac.db)
  *   METERAC_BACKUP_DIR    директория за бекъпи (по подразбиране data/backups; на практика се задава в data/backup.env)
- *   METERAC_BACKUP_KEEP   брой пазени архиви (по подразбиране 7)
+ *   METERAC_BACKUP_KEEP   брой пазени архиви (по подразбиране 2)
  *   METERAC_BACKUP_WORK_DIR  локална междинна директория (по подразбиране data/backup-work)
  *   METERAC_BACKUP_LOG    път до лога (по подразбиране data/backup.log)
  */
@@ -25,7 +25,7 @@ import { defaultDbPath, defaultDataDir } from '@meterac/core';
 
 const dbPath = process.env.METERAC_DB || defaultDbPath;
 const backupDir = process.env.METERAC_BACKUP_DIR || path.join(defaultDataDir, 'backups');
-const keep = Math.max(1, Number(process.env.METERAC_BACKUP_KEEP) || 7);
+const keep = Math.max(1, Number(process.env.METERAC_BACKUP_KEEP) || 2);
 const logFile = process.env.METERAC_BACKUP_LOG || path.join(defaultDataDir, 'backup.log');
 const workDir = process.env.METERAC_BACKUP_WORK_DIR || path.join(defaultDataDir, 'backup-work');
 
