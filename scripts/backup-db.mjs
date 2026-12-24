@@ -96,6 +96,10 @@ try {
   const t0 = Date.now();
 
   db = new Database(dbPath, { readonly: true, fileMustExist: true });
+  // Фиксираме WAL snapshot с read транзакция: без нея SQLite Online Backup
+  // рестартира от началото при всяко записване от API/ingest и не завършва.
+  db.exec('BEGIN');
+  db.prepare('SELECT 1 FROM nodes LIMIT 1').get();
   await db.backup(localTmp, {
     progress: ({ totalPages, remainingPages }) => {
       if (totalPages > 0 && (remainingPages % 500 === 0 || remainingPages === 0)) {
@@ -104,6 +108,7 @@ try {
       }
     }
   });
+  db.exec('COMMIT');
   db.close();
   db = null;
   process.stdout.write('\n');
