@@ -10,4 +10,27 @@ if [ -f data/backup.env ]; then
   . data/backup.env
   set +a
 fi
-exec node scripts/backup-db.mjs "$@"
+
+# Не позволявай на cron и ръчен старт да пишат едновременно един и същ архив.
+LOCK="/tmp/backup-db.lock"
+exec 9>"$LOCK"
+flock -n 9 || { echo "$(date) SKIP: вече тече backup на базата" >&2; exit 0; }
+
+# 3 бързи опита, после 4-ти след 30 мин. при грешка.
+attempt=1
+while [ "$attempt" -le 4 ]; do
+  if node scripts/backup-db.mjs "$@"; then
+    exit 0
+  fi
+  echo "$(date) BACKUP_DB_RETRY attempt=$attempt" >&2
+  attempt=$((attempt+1))
+  if [ "$attempt" -le 4 ]; then
+    if [ "$attempt" -le 3 ]; then
+      sleep 10
+    else
+      sleep 1800
+    fi
+  fi
+done
+echo "$(date) BACKUP_DB_FAIL: 4 неуспешни опита" >&2
+exit 1
