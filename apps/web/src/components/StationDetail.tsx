@@ -3,7 +3,7 @@ import type { NodeDetail, Quality, SeriesResponse } from '../types';
 import { fetchNode, fetchQuality, fetchSeries } from '../api';
 import { METRICS, RANGES, type RangeKey } from '../metrics';
 import { fmt0, fmt1, fmtDateTime, fmtDuration, pct } from '../format';
-import { AQI_LEVELS, pm10Level, pm25Level } from '../aqi';
+import { AQI_LEVELS, pm25Level } from '../aqi';
 import { useI18n } from '../i18n';
 import { LineChart } from './LineChart';
 
@@ -94,7 +94,6 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
   const metricDef = METRICS.find((m) => m.key === metric)!;
   const isShortRange = range === '6H' || range === '24H' || range === '7D';
   const pm25 = pm25Level(node?.pm25);
-  const pm10 = pm10Level(node?.pm10);
 
   return (
     <div className="space-y-5">
@@ -144,12 +143,6 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
               value={`${fmt0(node?.pm25)} µg/m³`}
               color={pm25?.color ?? '#34D399'}
               badge={pm25 ? t('aqi.' + pm25.key) : undefined}
-            />
-            <Tile
-              label={t('metric.pm10')}
-              value={`${fmt0(node?.pm10)} µg/m³`}
-              color={pm10?.color ?? '#FB923C'}
-              badge={pm10 ? t('aqi.' + pm10.key) : undefined}
             />
             <Tile label={t('metric.cpm')} value={`${fmt0(node?.cpm)} CPM`} color="#A3E635" />
           </div>

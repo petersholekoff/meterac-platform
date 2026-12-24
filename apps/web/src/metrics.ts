@@ -11,7 +11,6 @@ export const METRICS: MetricDef[] = [
   { key: 'p', unit: 'hPa', decimals: 1, color: '#C084FC' },
   { key: 'rh', unit: '%', decimals: 0, color: '#38BDF8' },
   { key: 'pm25', unit: 'µg/m³', decimals: 0, color: '#34D399' },
-  { key: 'pm10', unit: 'µg/m³', decimals: 0, color: '#FB923C' },
   { key: 'cpm', unit: 'CPM', decimals: 0, color: '#A3E635' }
 ];
 
