@@ -28,8 +28,9 @@ function lerpRgb(a: Rgb, b: Rgb, k: number): Rgb {
   ];
 }
 
-// 80 нюанса за налягане (990–1030 hPa, по 0.5 hPa / 0.5 mbar) през синьо → циан → зелено → жълто → оранжево → червено.
-const PRESSURE_ANCHORS: { t: number; c: Rgb }[] = [
+// Плавна палитра през синьо → циан → зелено → жълто → оранжево → червено,
+// нарязана на дискретни нюанси на стъпка step.
+const NUANCE_ANCHORS: { t: number; c: Rgb }[] = [
   { t: 0, c: [37, 99, 235] },
   { t: 0.2, c: [34, 211, 238] },
   { t: 0.4, c: [52, 211, 153] },
@@ -37,20 +38,27 @@ const PRESSURE_ANCHORS: { t: number; c: Rgb }[] = [
   { t: 0.8, c: [251, 146, 60] },
   { t: 1, c: [220, 38, 38] }
 ];
-const PRESSURE_STOPS = Array.from({ length: 80 }, (_, i) => {
-  const t = i / 79;
-  let a = PRESSURE_ANCHORS[0];
-  let b = PRESSURE_ANCHORS[PRESSURE_ANCHORS.length - 1];
-  for (let j = 0; j < PRESSURE_ANCHORS.length - 1; j++) {
-    if (t >= PRESSURE_ANCHORS[j].t && t <= PRESSURE_ANCHORS[j + 1].t) {
-      a = PRESSURE_ANCHORS[j];
-      b = PRESSURE_ANCHORS[j + 1];
-      break;
+function nuanceStops(min: number, max: number, step: number) {
+  const count = Math.round((max - min) / step);
+  return Array.from({ length: count }, (_, i) => {
+    const t = count > 1 ? i / (count - 1) : 0;
+    let a = NUANCE_ANCHORS[0];
+    let b = NUANCE_ANCHORS[NUANCE_ANCHORS.length - 1];
+    for (let j = 0; j < NUANCE_ANCHORS.length - 1; j++) {
+      if (t >= NUANCE_ANCHORS[j].t && t <= NUANCE_ANCHORS[j + 1].t) {
+        a = NUANCE_ANCHORS[j];
+        b = NUANCE_ANCHORS[j + 1];
+        break;
+      }
     }
-  }
-  const k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
-  return { v: 990 + i * 0.5, c: lerpRgb(a.c, b.c, k) };
-});
+    const k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+    return { v: min + i * step, c: lerpRgb(a.c, b.c, k) };
+  });
+}
+// 80 нюанса за налягане (990–1030 hPa, по 0.5 hPa / 0.5 mbar).
+const PRESSURE_STOPS = nuanceStops(990, 1030, 0.5);
+// 110 нюанса за температура (-15…40 °C, по 0.5 °C).
+const TEMP_STOPS = nuanceStops(-15, 40, 0.5);
 
 // Точни граници на България (от bg-oblasti.geojson).
 export const BULGARIA_BOUNDS: [[number, number], [number, number]] = [
@@ -64,14 +72,9 @@ export const FIELD_DEFS: FieldDef[] = [
     unit: '°C',
     min: -15,
     max: 40,
-    stops: [
-      { v: -15, c: [37, 99, 235] },
-      { v: -5, c: [34, 211, 238] },
-      { v: 5, c: [52, 211, 153] },
-      { v: 15, c: [250, 204, 21] },
-      { v: 25, c: [251, 146, 60] },
-      { v: 35, c: [239, 68, 68] }
-    ]
+    step: 0.5,
+    stops: TEMP_STOPS,
+    ticks: [-15, -1.25, 12.5, 26.25, 40]
   },
   {
     key: 'rh',
