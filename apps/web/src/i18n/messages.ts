@@ -258,7 +258,7 @@ const bg: Dict = {
   'about.linkContacts': 'Контакти',
 
   'meta.description':
-    'Локален архив и визуализация на данните от meter.ac — станции, графики, карта, камери, климат и качество на въздуха.',
+    'Локален архив и визуализация на данните от meter.ac за България — 230+ метеорологични станции, графики, карта, камери, климат, качество на въздуха, PM2.5 и AQI.',
   'meta.node':
     'Актуални данни, графика, климат, рекорди и качество на въздуха за станция {name} от meter.ac.',
 
@@ -823,7 +823,7 @@ const en: Dict = {
   'about.linkContacts': 'Contacts',
 
   'meta.description':
-    'Local archive and visualization of meter.ac data — stations, charts, map, cameras, climate and air quality.',
+    'Local archive and visualization of meter.ac data for Bulgaria — 230+ weather stations, charts, map, cameras, climate, air quality, PM2.5 and AQI.',
   'meta.node':
     'Current data, charts, climate, records and air quality for {name} station from meter.ac.',
 

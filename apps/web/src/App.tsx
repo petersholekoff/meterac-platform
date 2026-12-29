@@ -84,13 +84,20 @@ export default function App() {
     } else if (route.page === 'home') {
       title = `MeterAC Platform — ${t('nav.stations')}`;
     }
+    const canonical = window.location.origin + window.location.pathname;
     document.title = title;
     setMeta('meta[name="description"]', desc);
+    setMeta(
+      'meta[name="robots"]',
+      route.page === 'admin' ? 'noindex,nofollow' : 'index,follow,max-image-preview:large'
+    );
     setMeta('meta[property="og:title"]', title);
     setMeta('meta[property="og:description"]', desc);
     setMeta('meta[name="twitter:title"]', title);
     setMeta('meta[name="twitter:description"]', desc);
-    setMeta('meta[property="og:url"]', window.location.href);
+    setMeta('meta[property="og:url"]', canonical);
+    const canonicalLink = document.querySelector('link[rel="canonical"]');
+    if (canonicalLink) canonicalLink.setAttribute('href', canonical);
   }, [route, nodes, t]);
 
   useEffect(() => {

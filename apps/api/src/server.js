@@ -36,6 +36,9 @@ const app = Fastify({
 
 // ETag за кешираните JSON отговори (преди компресията — хешът е на некомпресирания payload).
 app.addHook('onSend', async (req, reply, payload) => {
+  if (String(req.url || '').startsWith('/api/')) {
+    reply.header('X-Robots-Tag', 'noindex, nofollow');
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') return payload;
   if (typeof payload !== 'string' || payload.length === 0) return payload;
   const ct = String(reply.getHeader('content-type') || '');
@@ -1634,6 +1637,27 @@ app.get('/api/docs', async (req, reply) => {
     .send(renderDocs({ ...openapi, servers: [{ url: publicOrigin(req) }] }));
 });
 
+app.get('/robots.txt', async (req, reply) => {
+  reply.header('Cache-Control', 'public, max-age=3600').type('text/plain; charset=utf-8');
+  return `User-agent: *\nAllow: /\nDisallow: /api/\n\nSitemap: ${publicOrigin(req)}/sitemap.xml\n`;
+});
+
+app.get('/sitemap.xml', async (req, reply) => {
+  const origin = publicOrigin(req);
+  const lastmod = new Date().toISOString().slice(0, 10);
+  reply.header('Cache-Control', 'public, max-age=3600').type('application/xml; charset=utf-8');
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>${origin}/</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>hourly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>
+`;
+});
+
 // In-memory кеш за таймлапс: ограничен по брой записи и общ размер (JSON байтове).
 // Map пази реда на въвеждане → изхвърляме най-старите (LRU-подобно).
 const timelapseCache = new Map(); // key `${metric}:${hours}` -> { at, size, data }
@@ -2057,7 +2081,13 @@ if (fs.existsSync(webDist)) {
   app.get('/index.html', sendIndex);
   await app.register(fastifyStatic, { root: webDist });
   app.setNotFoundHandler((req, reply) => {
-    if (req.method === 'GET' || req.method === 'HEAD') return sendIndex(req, reply);
+    if (req.method === 'GET' || req.method === 'HEAD') {
+      const urlPath = String(req.url || '').split('?')[0];
+      const missingAsset =
+        urlPath.startsWith('/assets/') || path.extname(urlPath) !== '';
+      if (!missingAsset && !urlPath.startsWith('/api/')) return sendIndex(req, reply);
+      return reply.code(404).type('text/plain; charset=utf-8').send('Not found');
+    }
     return reply.code(404).send({ error: 'not found' });
   });
 }

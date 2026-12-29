@@ -379,4 +379,24 @@ test('API с реални данни: климат, AQI, мрежова меди
   assert.equal(status90.status, 200);
   assert.equal(status90.body.growth.days, 90);
   assert.equal(status90.body.growth.rowsPerDay.length, 90);
+
+  // --- SEO/meta: robots, sitemap, favicon, OG placeholder и 404 за asset-и
+  const html = await fetch(address + '/').then((r) => r.text());
+  assert.ok(html.includes('name="robots" content="index,follow,max-image-preview:large"'));
+  assert.ok(html.includes('application/ld+json'));
+  assert.ok(html.includes('property="og:image:alt"'));
+  assert.ok(html.includes('rel="canonical"'));
+  assert.ok(!html.includes('__METERAC_ORIGIN__'));
+  const robots = await get('/robots.txt');
+  assert.equal(robots.status, 200);
+  assert.match(String(robots.body), /Disallow: \/api\//);
+  assert.match(String(robots.body), /Sitemap: http:\/\/127\.0\.0\.1:\d+\/sitemap\.xml/);
+  const sitemap = await get('/sitemap.xml');
+  assert.equal(sitemap.status, 200);
+  assert.match(String(sitemap.body), /<urlset/);
+  assert.match(String(sitemap.body), /<loc>http:\/\/127\.0\.0\.1:\d+\/<\/loc>/);
+  assert.equal((await get('/assets/does-not-exist.js')).status, 404);
+  assert.equal((await get('/favicon.ico')).status, 200);
+  const health = await get('/api/health');
+  assert.equal(health.headers.get('x-robots-tag'), 'noindex, nofollow');
 });
