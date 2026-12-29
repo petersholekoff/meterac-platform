@@ -17,7 +17,6 @@ export interface ApiNode {
   p_sea: number | null;
   rh: number | null;
   pm25: number | null;
-  pm10: number | null;
   cpm: number | null;
   active: number;
   suspect: number;
@@ -194,7 +193,6 @@ export interface AdminSuspect {
   p_sea: number | null;
   rh: number | null;
   pm25: number | null;
-  pm10: number | null;
   cpm: number | null;
   quality_flags: string[];
   severity: 'hard' | 'soft';
@@ -234,7 +232,6 @@ export interface ReadingRow {
   p_sea: number | null;
   rh: number | null;
   pm25: number | null;
-  pm10: number | null;
   cpm: number | null;
   source: string;
 }

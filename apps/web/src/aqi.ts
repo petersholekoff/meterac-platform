@@ -15,7 +15,6 @@ export const AQI_LEVELS: AqiLevel[] = [
 
 // Горни граници на първите пет категории [µg/m³].
 const PM25_THRESHOLDS = [10, 20, 25, 50, 75];
-const PM10_THRESHOLDS = [20, 40, 50, 100, 150];
 
 function levelFor(value: number, thresholds: number[]): AqiLevel {
   let i = 0;
@@ -25,6 +24,3 @@ function levelFor(value: number, thresholds: number[]): AqiLevel {
 
 export const pm25Level = (v: number | null | undefined): AqiLevel | null =>
   v == null ? null : levelFor(v, PM25_THRESHOLDS);
-
-export const pm10Level = (v: number | null | undefined): AqiLevel | null =>
-  v == null ? null : levelFor(v, PM10_THRESHOLDS);

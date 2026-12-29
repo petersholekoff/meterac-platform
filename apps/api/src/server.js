@@ -148,7 +148,7 @@ app.addHook('onSend', async (req, reply, payload) => {
 const NODE_SELECT = `
   SELECT n.id, n.name, n.location, n.lat, n.lon, n.altitude, n.online, n.uptime30,
          n.status_text, n.sensors, n.updated_at,
-         r.ts AS last_ts, r.t, r.dew, r.p_raw, r.p_sea, r.rh, r.pm25, r.pm10, r.cpm
+         r.ts AS last_ts, r.t, r.dew, r.p_raw, r.p_sea, r.rh, r.pm25, r.cpm
   FROM nodes n
   LEFT JOIN readings r ON r.node_id = n.id
     AND r.ts = (SELECT MAX(ts) FROM readings r2 WHERE r2.node_id = n.id)
@@ -316,7 +316,6 @@ const withFreshness = (row) => ({
     pRaw: row.p_raw,
     pSea: row.p_sea,
     pm25: row.pm25,
-    pm10: row.pm10,
     cpm: row.cpm
   })
     ? 0
@@ -329,7 +328,6 @@ const HARD_FLAGS = new Set(['range', 'spatial', 'temp_outlier', 'bias', 'cpm', '
 // Същите правила са и в `isMetricExcluded` във фронтенда.
 const SOFT_METRIC_FLAGS = {
   pressure: ['p'],
-  pm: ['pm25', 'pm10'],
   dew: ['dew'],
   stuck: ['t', 'rh', 'dew'],
   jump: ['t', 'p']
@@ -381,11 +379,11 @@ const suspectEventsNodeStmt = db.prepare(`
   WHERE node_id = ? ORDER BY ts DESC LIMIT 20
 `);
 const nodeSeriesStmt = db.prepare(`
-  SELECT ts, t, dew, p_raw, p_sea, rh, pm25, pm10, cpm, source
+  SELECT ts, t, dew, p_raw, p_sea, rh, pm25, cpm, source
   FROM readings WHERE node_id = ? AND ts BETWEEN ? AND ? ORDER BY ts
 `);
 const nodeRecentStmt = db.prepare(`
-  SELECT ts, t, dew, p_raw, p_sea, rh, pm25, pm10, cpm, source
+  SELECT ts, t, dew, p_raw, p_sea, rh, pm25, cpm, source
   FROM readings WHERE node_id = ? ORDER BY ts DESC LIMIT 12
 `);
 const qualityRangeCountStmt = db.prepare(`
@@ -460,7 +458,7 @@ function haversineKm(aLat, aLon, bLat, bLon) {
   return 2 * R * Math.asin(Math.sqrt(Math.min(1, h)));
 }
 
-const ALL_METRIC_KEYS = ['t', 'dew', 'rh', 'p', 'p_raw', 'pm25', 'pm10', 'cpm'];
+const ALL_METRIC_KEYS = ['t', 'dew', 'rh', 'p', 'p_raw', 'pm25', 'cpm'];
 // Кои метрики са засегнати от флаговете (за админ аналитиката).
 function affectedMetrics(flags) {
   if (!Array.isArray(flags) || flags.length === 0) return ALL_METRIC_KEYS;
@@ -521,7 +519,6 @@ const READINGS_COLS = {
   p_raw: 'p_raw',
   rh: 'rh',
   pm25: 'pm25',
-  pm10: 'pm10',
   cpm: 'cpm'
 };
 const DAILY_COLS = {
@@ -531,7 +528,6 @@ const DAILY_COLS = {
   p_raw: 'p',
   rh: 'rh',
   pm25: 'pm25',
-  pm10: 'pm10',
   cpm: 'cpm'
 };
 
@@ -543,7 +539,6 @@ const METRIC_RANGES = {
   p_raw: [450, 1100],
   rh: [1, 100],
   pm25: [0, 2000],
-  pm10: [0, 2000],
   cpm: [0, 5000]
 };
 
@@ -939,7 +934,6 @@ app.get('/api/admin/suspects', async (_req, reply) => {
       p_sea: r.p_sea,
       rh: r.rh,
       pm25: r.pm25,
-      pm10: r.pm10,
       cpm: r.cpm,
       quality_flags: flags,
       severity: hard ? 'hard' : 'soft',
@@ -1037,7 +1031,6 @@ app.get('/api/admin/suspects/:id', async (req, reply) => {
       p_sea: r.p_sea,
       rh: r.rh,
       pm25: r.pm25,
-      pm10: r.pm10,
       cpm: r.cpm
     },
     quality_flags: flags,
@@ -1649,7 +1642,7 @@ function enrichedNodes() {
 /**
  * Допълнителни проверки за качество:
  * 1. Tdew <= T; 2. Psea спрямо Praw+височина; 3. скок спрямо предишен запис;
- * 4. заседнал сензор (~1 час еднакви T и RH); 5. PM10 >= PM2.5.
+ * 4. заседнал сензор (~1 час еднакви T и RH).
  */
 function extraFlags(row) {
   const flags = [];
@@ -1661,7 +1654,6 @@ function extraFlags(row) {
     if (expected != null && Math.abs(row.p_sea - expected) > 10) flags.push('pressure');
   }
 
-  if (row.pm10 != null && row.pm25 != null && row.pm10 < row.pm25) flags.push('pm');
 
   // Скок/заседнал сензор проверяваме само за активни станции.
   if (row.active !== 1) return [...new Set(flags)];
@@ -2215,7 +2207,7 @@ function routeMeta(req, origin) {
   } else if (pathname === '/compare') {
     title = 'Сравнение на станции — MeterAC Platform';
     description =
-      'Сравняване на до 4 станции или мрежовата медиана от meter.ac — температура, влажност, налягане, PM2.5, PM10, радиация и още.';
+      'Сравняване на до 4 станции или мрежовата медиана от meter.ac — температура, влажност, налягане, PM2.5, радиация и още.';
   } else if (pathname === '/cameras') {
     title = 'Камери — MeterAC Platform';
     description =

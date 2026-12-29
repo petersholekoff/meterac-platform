@@ -120,7 +120,6 @@ export function AdminSuspects() {
       s.p_raw ?? '',
       s.p_sea ?? '',
       s.pm25 ?? '',
-      s.pm10 ?? '',
       s.cpm ?? '',
       s.last_ts ? new Date(s.last_ts).toISOString() : ''
     ]);
@@ -142,7 +141,6 @@ export function AdminSuspects() {
         'p_raw',
         'p_sea',
         'pm25',
-        'pm10',
         'cpm',
         'last_ts'
       ],
@@ -463,7 +461,7 @@ export function AdminSuspects() {
                   </td>
                   <td className="px-3 py-2.5">
                     <div className="flex flex-wrap gap-1">
-                      {s.affected_metrics.length >= 8 ? (
+                      {s.affected_metrics.length >= 7 ? (
                         <span className="rounded-full bg-red-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
                           {t('admin.suspects.allMetrics')}
                         </span>
@@ -618,7 +616,7 @@ function SuspectDetailModal({
               <span className="ml-1 text-[11px] text-subtle">
                 {t('admin.suspects.col.affected')}:
               </span>
-              {detail.affected_metrics.length >= 8 ? (
+              {detail.affected_metrics.length >= 7 ? (
                 <span className="rounded-full bg-red-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-red-400">
                   {t('admin.suspects.allMetrics')}
                 </span>

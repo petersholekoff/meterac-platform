@@ -34,7 +34,7 @@ function Section({
   );
 }
 
-const METRIC_KEYS = ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'pm10', 'cpm'] as const;
+const METRIC_KEYS = ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'cpm'] as const;
 
 export function AdminDemoEdit() {
   const { t } = useI18n();
@@ -209,7 +209,7 @@ export function AdminDemoEdit() {
                 <p className="mt-0.5 text-[10px] text-subtle">
                   {t('admin.edit.calibrationNote')}
                 </p>
-                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Field label={t('admin.edit.field.offsetT')}>
                     <input readOnly value="0" className={demoInputCls} />
                   </Field>
@@ -220,9 +220,6 @@ export function AdminDemoEdit() {
                     <input readOnly value="0" className={demoInputCls} />
                   </Field>
                   <Field label={t('admin.edit.field.mulPm25')}>
-                    <input readOnly value="1.00" className={demoInputCls} />
-                  </Field>
-                  <Field label={t('admin.edit.field.mulPm10')}>
                     <input readOnly value="1.00" className={demoInputCls} />
                   </Field>
                 </div>

@@ -18,7 +18,7 @@ The project also includes a **read-only demo administration panel** (`/admin`) f
 - **Station analytics** — 7 metrics × 6H / 24H / 7D / 30D / 6M / 1Y / 10Y charts with automatic fallback to daily aggregates, overlay of yesterday / same period 7 days ago, CSV export.
 - **Comparison** — up to 4 stations or the network median on one chart.
 - **Climate & records** — today vs. normal for the date (±5 days, previous years), records for the calendar date, all-time extremes and monthly normals.
-- **Air quality** — European AQI with PM2.5/PM10 colors and a per-year PM2.5 calendar with WHO/EU limits.
+- **Air quality** — European AQI with PM2.5 colors and a per-year PM2.5 calendar with WHO/EU limits.
 - **Maps** — station map with clustering and status filters, IDW interpolated fields (temperature, humidity, pressure, PM2.5, radiation) clipped to Bulgaria's border, and a 24h/48h/7d timelapse with PNG/WebM export.
 - **Near me** — nearest stations sorted by distance using browser geolocation.
 - **Data quality checks** — range, spatial, temperature outlier, radiation, PM high, stuck sensor, pressure and jump flags; suspect stations are excluded from statistics/maps as appropriate while the archive remains intact.
@@ -49,7 +49,6 @@ All raw and derived data stays in the archive; quality flags only control what i
 - **Hard flags** — `range`, `spatial`, `temp_outlier`, `bias`, `cpm`, `pmHigh`: the station is treated as a suspect and excluded from maps, timelapse, network statistics and rankings. `bias` marks a persistent warm temperature bias (median daily difference ≥ +4 °C over 14 days vs. nearby same-altitude stations).
 - **Soft flags** — exclude only the affected metric:
   - `pressure` → pressure (`p`)
-  - `pm` → PM2.5 and PM10
   - `dew` → dew point
   - `stuck` → temperature, humidity, dew point
   - `jump` → temperature and pressure
@@ -149,7 +148,7 @@ GET /api/docs
 # Stations & data
 GET /api/nodes
 GET /api/nodes/:id
-GET /api/nodes/:id/series?metric=t|dew|p|p_raw|rh|pm25|pm10|cpm&res=raw|daily&from=&to=
+GET /api/nodes/:id/series?metric=t|dew|p|p_raw|rh|pm25|cpm&res=raw|daily&from=&to=
 GET /api/nodes/:id/quality?from=&to=
 GET /api/nodes/:id/climate
 GET /api/nodes/:id/aqi?year=

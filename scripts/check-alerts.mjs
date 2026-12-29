@@ -45,7 +45,6 @@ const METRIC_COLS = {
   p_raw: 'p_raw',
   rh: 'rh',
   pm25: 'pm25',
-  pm10: 'pm10',
   cpm: 'cpm'
 };
 const DAILY_COLS = {
@@ -53,7 +52,6 @@ const DAILY_COLS = {
   rh: 'rh',
   p: 'p_sea',
   pm25: 'pm25',
-  pm10: 'pm10',
   cpm: 'cpm'
 };
 const METRIC_LABEL = {
@@ -63,7 +61,6 @@ const METRIC_LABEL = {
   p_raw: 'Praw',
   rh: 'RH',
   pm25: 'PM2.5',
-  pm10: 'PM10',
   cpm: 'CPM'
 };
 
@@ -123,7 +120,6 @@ function plausibleLatest(latest) {
     pRaw: latest.p_raw,
     pSea: latest.p_sea,
     pm25: latest.pm25,
-    pm10: latest.pm10,
     cpm: latest.cpm
   });
 }
@@ -147,7 +143,7 @@ async function main() {
   const nodeStmt = db.prepare('SELECT name FROM nodes WHERE id = ?');
   const allNodeIdsStmt = db.prepare('SELECT id FROM nodes ORDER BY id');
   const latestStmt = db.prepare(`
-    SELECT ts, t, dew, p_raw, p_sea, rh, pm25, pm10, cpm
+    SELECT ts, t, dew, p_raw, p_sea, rh, pm25, cpm
     FROM readings WHERE node_id = ? ORDER BY ts DESC LIMIT 1
   `);
   const latestDailyStmt = db.prepare(

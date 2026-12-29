@@ -303,7 +303,7 @@ test('API с реални данни: климат, AQI, мрежова меди
   assert.equal(adm79.severity, 'soft');
   assert.deepEqual(adm79.affected_metrics, ['p']);
   assert.equal(adm78.severity, 'hard');
-  assert.equal(adm78.affected_metrics.length, 8);
+  assert.equal(adm78.affected_metrics.length, 7);
   // тежките са първи в сортирането
   assert.equal(adm.body.suspects[0].severity, 'hard');
 

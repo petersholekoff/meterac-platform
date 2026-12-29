@@ -235,7 +235,6 @@ const HARD_FLAGS = new Set(['range', 'spatial', 'temp_outlier', 'bias', 'cpm', '
 // (същите правила като в API-то за таймлапс и мрежова медиана)
 const SOFT_METRIC_FLAGS: Record<string, string[]> = {
   pressure: ['p'],
-  pm: ['pm25', 'pm10'],
   dew: ['dew'],
   stuck: ['t', 'rh', 'dew'],
   jump: ['t', 'p']

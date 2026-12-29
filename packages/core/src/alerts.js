@@ -1,6 +1,6 @@
 // Чисти функции за оценка на правилата за известия (scripts/check-alerts.mjs).
 
-export const ALERT_METRICS = ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'pm10', 'cpm'];
+export const ALERT_METRICS = ['t', 'dew', 'p', 'p_raw', 'rh', 'pm25', 'cpm'];
 
 export function thresholdFires(value, op, threshold) {
   if (value == null || !Number.isFinite(value) || !Number.isFinite(threshold)) return false;
