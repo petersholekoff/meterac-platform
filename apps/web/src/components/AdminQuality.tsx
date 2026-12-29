@@ -224,7 +224,7 @@ export function AdminQuality() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <SummaryCard label={t('admin.suspects.col.station')} value={String(summary.total)} />
+        <SummaryCard label={t('list.stations')} value={String(summary.total)} />
         <SummaryCard label={t('admin.quality.avgCoverage')} value={pct(summary.avgCov)} />
         <SummaryCard
           label={t('admin.quality.filter.archive', { n: days })}
