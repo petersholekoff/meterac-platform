@@ -738,16 +738,18 @@ export function MapView({ nodes, onSelect }: Props) {
           </div>
           <div className="mt-1 h-2 w-48 rounded-full" style={{ background: fieldGradientCss(def) }} />
           <div className="mt-0.5 flex w-48 justify-between text-[9px] tabular-nums text-subtle">
-            {(def.step && def.step > 0
-              ? Array.from(
-                  { length: 4 },
-                  (_, i) => def.min + ((def.max - def.min) * i) / 3
-                )
-              : [
-                  def.stops[0].v,
-                  def.stops[Math.floor((def.stops.length - 1) / 2)].v,
-                  def.stops[def.stops.length - 1].v
-                ]
+            {(def.ticks && def.ticks.length
+              ? def.ticks
+              : def.step && def.step > 0
+                ? Array.from(
+                    { length: 4 },
+                    (_, i) => def.min + ((def.max - def.min) * i) / 3
+                  )
+                : [
+                    def.stops[0].v,
+                    def.stops[Math.floor((def.stops.length - 1) / 2)].v,
+                    def.stops[def.stops.length - 1].v
+                  ]
             ).map((v) => (
               <span key={v}>{Number.isInteger(v) ? v : v.toFixed(1)}</span>
             ))}

@@ -14,7 +14,43 @@ export interface FieldDef {
   stops: { v: number; c: [number, number, number] }[];
   /** Ако е зададено: дискретни цветови стъпки с тази ширина вместо плавен градиент. */
   step?: number;
+  /** Подписи в легендата (по подразбиране се изчисляват от stops). */
+  ticks?: number[];
 }
+
+type Rgb = [number, number, number];
+
+function lerpRgb(a: Rgb, b: Rgb, k: number): Rgb {
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * k),
+    Math.round(a[1] + (b[1] - a[1]) * k),
+    Math.round(a[2] + (b[2] - a[2]) * k)
+  ];
+}
+
+// 50 нюанса за налягане (980–1030 hPa, по 1 hPa) през синьо → циан → зелено → жълто → оранжево → червено.
+const PRESSURE_ANCHORS: { t: number; c: Rgb }[] = [
+  { t: 0, c: [37, 99, 235] },
+  { t: 0.2, c: [34, 211, 238] },
+  { t: 0.4, c: [52, 211, 153] },
+  { t: 0.6, c: [250, 204, 21] },
+  { t: 0.8, c: [251, 146, 60] },
+  { t: 1, c: [220, 38, 38] }
+];
+const PRESSURE_STOPS = Array.from({ length: 50 }, (_, i) => {
+  const t = i / 49;
+  let a = PRESSURE_ANCHORS[0];
+  let b = PRESSURE_ANCHORS[PRESSURE_ANCHORS.length - 1];
+  for (let j = 0; j < PRESSURE_ANCHORS.length - 1; j++) {
+    if (t >= PRESSURE_ANCHORS[j].t && t <= PRESSURE_ANCHORS[j + 1].t) {
+      a = PRESSURE_ANCHORS[j];
+      b = PRESSURE_ANCHORS[j + 1];
+      break;
+    }
+  }
+  const k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
+  return { v: 980 + i, c: lerpRgb(a.c, b.c, k) };
+});
 
 // Точни граници на България (от bg-oblasti.geojson).
 export const BULGARIA_BOUNDS: [[number, number], [number, number]] = [
@@ -54,21 +90,11 @@ export const FIELD_DEFS: FieldDef[] = [
   {
     key: 'p',
     unit: 'hPa',
-    min: 1000,
+    min: 980,
     max: 1030,
-    step: 3,
-    stops: [
-      { v: 1000, c: [37, 99, 235] },
-      { v: 1003, c: [14, 165, 233] },
-      { v: 1006, c: [34, 211, 238] },
-      { v: 1009, c: [45, 212, 191] },
-      { v: 1012, c: [52, 211, 153] },
-      { v: 1015, c: [163, 230, 53] },
-      { v: 1018, c: [250, 204, 21] },
-      { v: 1021, c: [251, 146, 60] },
-      { v: 1024, c: [248, 113, 113] },
-      { v: 1027, c: [220, 38, 38] }
-    ]
+    step: 1,
+    stops: PRESSURE_STOPS,
+    ticks: [980, 990, 1000, 1010, 1020, 1030]
   },
   {
     key: 'pm25',
