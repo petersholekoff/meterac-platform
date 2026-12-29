@@ -1530,12 +1530,15 @@ function enrichedNodes() {
   const pmLimit = pmMedian != null ? Math.max(300, pmMedian * 8) : 300;
 
   const rows = base.map((r) => {
-    // Проверките за качество на „текущите“ данни важат само за активни станции —
-    // иначе стар запис от офлайн станция може да я маркира като outlier/съмнителна.
+    // Проверките за качество на „текущите“ данни (outlier/spatial/soft) важат
+    // само за активни станции — иначе стар запис от офлайн станция може да я
+    // маркира като съмнителна. Физически невалидната последна стойност (range)
+    // обаче важи и за офлайн станции, за да не се показват счупени данни по картите.
     const active = r.active === 1;
     const outlier =
       active && median != null && r.t != null && Math.abs(r.t - median) > limit ? 1 : 0;
     const flags = active ? extraFlags(r) : [];
+    if (r.suspect === 1) flags.unshift('range');
     if (active) {
       const res = residuals.get(r.id);
       if (res != null && Math.abs(res) > spatialLimit) flags.unshift('spatial');
@@ -1544,14 +1547,13 @@ function enrichedNodes() {
       if (r.cpm != null && r.cpm > cpmLimit) flags.push('cpm');
       if (r.pm25 != null && r.pm25 > pmLimit) flags.push('pmHigh');
       if (outlier) flags.push('temp_outlier');
-      if (r.suspect === 1) flags.unshift('range');
     }
     const uniq = [...new Set(flags)];
     return {
       ...r,
       temp_outlier: outlier,
       quality_flags: uniq,
-      suspect: active && (r.suspect === 1 || outlier === 1 || uniq.length) ? 1 : 0
+      suspect: r.suspect === 1 || (active && (outlier === 1 || uniq.length)) ? 1 : 0
     };
   });
   // Статистиките (медианата на мрежата) не ползват данни от съмнителни станции:
