@@ -1,0 +1,65 @@
+{
+  "$comment": "Копирай като data/alerts.json и редактирай. Без 'station'/'stations' правилата важат за ВСИЧКИ станции; може да се ограничи с \"station\": \"N25\" или \"stations\": [\"N25\", ...]. Webhook URL (по избор): data/alerts.env с METERAC_ALERTS_WEBHOOK=...",
+  "cooldownMin": 60,
+  "repeatMin": 0,
+  "notifyRecovery": true,
+  "maxOfflineDays": 7,
+  "rules": [
+    {
+      "id": "offline",
+      "type": "offline",
+      "afterMin": 15,
+      "repeatMin": 720
+    },
+    {
+      "id": "t-high",
+      "type": "threshold",
+      "metric": "t",
+      "op": ">",
+      "value": 35
+    },
+    {
+      "id": "t-low",
+      "type": "threshold",
+      "metric": "t",
+      "op": "<",
+      "value": -15
+    },
+    {
+      "id": "pm25",
+      "type": "threshold",
+      "metric": "pm25",
+      "op": ">",
+      "value": 50,
+      "cooldownMin": 120
+    },
+    {
+      "id": "cpm",
+      "type": "threshold",
+      "metric": "cpm",
+      "op": ">",
+      "value": 150
+    },
+    {
+      "id": "record-high",
+      "type": "record",
+      "metric": "t",
+      "dir": "high"
+    },
+    {
+      "id": "record-low",
+      "type": "record",
+      "metric": "t",
+      "dir": "low"
+    },
+    {
+      "id": "stuck-t",
+      "type": "stuck",
+      "metric": "t",
+      "windowMin": 60,
+      "minSamples": 8,
+      "cooldownMin": 120,
+      "repeatMin": 360
+    }
+  ]
+}

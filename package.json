@@ -1,0 +1,19 @@
+{
+  "name": "meterac-platform",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "ingest": "npm --workspace apps/ingest run start --",
+    "dev:api": "npm --workspace apps/api run start",
+    "dev:web": "npm --workspace apps/web run dev",
+    "build:web": "npm --workspace apps/web run build",
+    "alerts": "node scripts/check-alerts.mjs",
+    "push": "node scripts/check-push.mjs",
+    "snapshot": "node scripts/snapshot-db.mjs",
+    "test": "node --test"
+  }
+}

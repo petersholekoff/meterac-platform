@@ -1,0 +1,40 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check backend syntax
+        run: |
+          node --check apps/api/src/server.js
+          node --check apps/api/src/openapi.js
+          node --check apps/ingest/src/index.js
+          node --check packages/core/src/meter.js
+          node --check packages/core/src/db.js
+          node --check packages/core/src/climate.js
+          node --check packages/core/src/alerts.js
+          node --check packages/core/src/push.js
+          node --check scripts/check-alerts.mjs
+          node --check scripts/check-push.mjs
+          node --check scripts/snapshot-db.mjs
+
+      - name: Build frontend
+        run: npm run build:web
+
+      - name: Run tests
+        run: npm test

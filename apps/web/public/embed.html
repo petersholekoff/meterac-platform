@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="bg" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MeterAC</title>
+    <style>
+      :root {
+        --me-bg: #141821;
+        --me-alt: #10141c;
+        --me-line: #252b38;
+        --me-ink: #ffffff;
+        --me-muted: #8a93a3;
+        --me-subtle: #7c8492;
+        --me-accent: #d946ef;
+      }
+      html[data-theme='light'] {
+        --me-bg: #ffffff;
+        --me-alt: #e1e6ee;
+        --me-line: #bec6d2;
+        --me-ink: #080a0e;
+        --me-muted: #3b4350;
+        --me-subtle: #545d6b;
+        --me-accent: #9614a5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: transparent;
+        font-family: Inter, system-ui, 'Segoe UI', sans-serif;
+      }
+      #meterac-embed {
+        background: var(--me-bg);
+        color: var(--me-ink);
+        border: 1px solid var(--me-line);
+        border-radius: 16px;
+        padding: 12px 14px 10px;
+        min-height: 170px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .me-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .me-title {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      #me-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .me-dot {
+        width: 8px;
+        height: 8px;
+        flex: 0 0 8px;
+        border-radius: 50%;
+        background: var(--me-subtle);
+      }
+      .me-dot.on {
+        background: #34d399;
+      }
+      .me-brand {
+        flex: 0 0 auto;
+        font-size: 10px;
+        color: var(--me-subtle);
+        text-decoration: none;
+      }
+      .me-brand:hover {
+        color: var(--me-accent);
+      }
+      .me-main {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 58px;
+      }
+      .me-primary {
+        flex: 0 0 auto;
+      }
+      .me-value {
+        font-size: 28px;
+        font-weight: 800;
+        line-height: 1.05;
+        font-variant-numeric: tabular-nums;
+      }
+      .me-value small {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--me-muted);
+        margin-left: 2px;
+      }
+      .me-label {
+        font-size: 10px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: var(--me-muted);
+        margin-top: 2px;
+        white-space: nowrap;
+      }
+      .me-spark {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 54px;
+        color: var(--me-accent);
+        opacity: 0.9;
+      }
+      .me-spark svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+        overflow: visible;
+      }
+      .me-secondary {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+      }
+      .me-chip {
+        background: var(--me-alt);
+        border: 1px solid var(--me-line);
+        border-radius: 8px;
+        padding: 3px 6px;
+        font-size: 10px;
+        white-space: nowrap;
+        color: var(--me-muted);
+      }
+      .me-chip b {
+        color: var(--me-ink);
+        font-weight: 700;
+      }
+      .me-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 9px;
+        color: var(--me-subtle);
+        margin-top: auto;
+      }
+      .me-foot a {
+        color: var(--me-accent);
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="meterac-embed">
+      <div class="me-head">
+        <div class="me-title">
+          <span class="me-dot" id="me-dot"></span>
+          <span id="me-name">MeterAC</span>
+        </div>
+        <a class="me-brand" href="https://meter.ac" target="_blank" rel="noreferrer">meter.ac ↗</a>
+      </div>
+      <div class="me-main">
+        <div class="me-primary">
+          <div id="me-value" class="me-value">—</div>
+          <div id="me-label" class="me-label">—</div>
+        </div>
+        <div class="me-spark">
+          <svg viewBox="0 0 160 54" preserveAspectRatio="none" aria-hidden="true">
+            <path id="me-spark-path" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+          </svg>
+        </div>
+      </div>
+      <div id="me-secondary" class="me-secondary"></div>
+      <div class="me-foot">
+        <span id="me-updated"></span>
+        <a id="me-link" href="#" target="_blank" rel="noreferrer">MeterAC Platform ↗</a>
+      </div>
+    </div>
+    <script src="/embed.js" defer></script>
+  </body>
+</html>
