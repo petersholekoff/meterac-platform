@@ -237,6 +237,7 @@ const SOFT_METRIC_FLAGS: Record<string, string[]> = {
   pressure: ['p'],
   dew: ['dew'],
   stuck: ['t', 'rh', 'dew'],
+  pmStuck: ['pm25'],
   jump: ['t', 'p']
 };
 

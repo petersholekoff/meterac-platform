@@ -267,6 +267,29 @@ function recentDailyTemps() {
  * Систематично топли станции: медианна дневна разлика ≥ +4 °C спрямо поне 2
  * съседни станции на сходна височина (±250 m, 8–150 km) за последните 14 дни.
  */
+// Заседнали/невалидни PM2.5 сензори: 90-дневни дневни стойности само 0–5 µg/m³
+// с ≤5 различни стойности (над 20 дни) и текуща стойност ≤5 µg/m³.
+let pmStuckCache = { at: 0, byId: new Map() };
+function computePmStuck(rows) {
+  if (!pmStuckCache.at || Date.now() - pmStuckCache.at >= TEMP_BIAS_TTL_MS) {
+    const startDate = localDateStr(new Date(Date.now() - 89 * 86_400_000));
+    const stats = db
+      .prepare(
+        `SELECT node_id, COUNT(*) AS n, MAX(pm25) AS mx, COUNT(DISTINCT pm25) AS uniq
+         FROM daily WHERE date >= ? AND pm25 IS NOT NULL GROUP BY node_id`
+      )
+      .all(startDate);
+    pmStuckCache = { at: Date.now(), byId: new Map(stats.map((s) => [s.node_id, s])) };
+  }
+  const byId = new Map();
+  for (const r of rows) {
+    if (r.active !== 1 || r.pm25 == null || r.pm25 > 5) continue;
+    const s = pmStuckCache.byId.get(r.id);
+    if (s && s.n >= 20 && s.mx <= 5 && s.uniq <= 5) byId.set(r.id, { n: s.n, mx: s.mx, uniq: s.uniq });
+  }
+  return byId;
+}
+
 function computeTempBias(rows) {
   const byDate = recentDailyTemps();
   const clean = rows.filter(
@@ -333,6 +356,7 @@ const SOFT_METRIC_FLAGS = {
   pressure: ['p'],
   dew: ['dew'],
   stuck: ['t', 'rh', 'dew'],
+  pmStuck: ['pm25'],
   jump: ['t', 'p']
 };
 // Изключена ли е станцията за дадена метрика (за карти, таймлапс, медиани).
@@ -1628,6 +1652,12 @@ function enrichedNodes() {
     r.quality_flags = [...new Set([...r.quality_flags, 'bias'])];
     r.suspect = 1;
     r.temp_bias = b;
+  }
+  const pmStuck = computePmStuck(rows);
+  for (const r of rows) {
+    if (!pmStuck.has(r.id)) continue;
+    r.quality_flags = [...new Set([...r.quality_flags, 'pmStuck'])];
+    r.suspect = 1;
   }
   // Статистиките (медианата на мрежата) не ползват данни от съмнителни станции:
   // изключваме тежките флагове и меките, които засягат температурата (stuck/jump).
