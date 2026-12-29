@@ -8,7 +8,7 @@ A self-hosted platform for **archiving, analyzing and visualizing** data from [m
 
 It keeps a local SQLite archive of **94M+ 5-minute records from 232 stations** (plus daily aggregates since 2018), enriches the readings with derived values, climate normals, air quality, map layers and anomaly checks, and exposes everything through a Fastify REST API and an installable React PWA with Bulgarian/English interface.
 
-The project also includes a **read-only demo administration panel** (`#/admin`) for monitoring the system, analyzing suspicious stations, inspecting data quality and previewing future editing capabilities — no login and no write access.
+The project also includes a **read-only demo administration panel** (`/admin`) for monitoring the system, analyzing suspicious stations, inspecting data quality and previewing future editing capabilities — no login and no write access.
 
 ![Stations](docs/screenshot-stations.png)
 
@@ -27,11 +27,12 @@ The project also includes a **read-only demo administration panel** (`#/admin`) 
 - **Embed widget** — iframe or script badge with current values and a 24-hour sparkline for any station.
 - **PWA** — installable on mobile with an offline shell and cached API responses (last viewed stations and series remain available offline).
 - **REST API** with OpenAPI documentation at `/api/docs`, rate limits, compression, ETags and security headers.
-- **Shareable state** — map / station / comparison parameters are kept in the URL.
+- **Shareable clean URLs** — path-based links (`/node/N25`, `/map?mode=temp&metric=t`, `/compare?stations=N25,N092&metric=t`) with backward-compatible redirects from old `#/...` links.
+- **SEO & social previews** — server-side per-page OG/Twitter/meta injection for crawlers (station names in titles/descriptions), JSON-LD, canonical URLs, `robots.txt`, dynamic `sitemap.xml` (including all stations), favicons and a 1200×630 OG image. Admin and API responses are `noindex`.
 
 ## Administration (demo, read-only)
 
-Open `#/admin` (the old `#/status` link redirects to the Status tab). There is no password and **nothing can be edited or triggered** — all forms and buttons are view-only or disabled. The panel has five tabs:
+Open `/admin` (old `#/admin` and `#/status` links redirect automatically). There is no password and **nothing can be edited or triggered** — all forms and buttons are view-only or disabled. The panel has five tabs:
 
 1. **Status** — API health checks, recent ingest jobs, backfill progress/errors, archive stats, cameras, active alert rules grouped by rule with station links, Web Push subscription stats, last database backup and database growth charts (30/90 days via `GET /api/status?days=`).
 2. **Suspicious stations** — summary cards (total/hard/soft), flag/severity/search filters, history chart with 24h/7d toggle, new/recovered counters and average recovery time, transition log, CSV/JSON export. Clicking a station opens a drill-down with 24h sparklines for six metrics (affected metrics highlighted), comparison against the nearest valid stations, latest raw archive readings and station status history.

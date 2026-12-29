@@ -11,10 +11,17 @@ export type Route =
   | { page: 'admin'; tab: AdminTab }
   | { page: 'node'; id: string };
 
-export function parseHash(hash: string): Route {
-  const clean = hash.replace(/^#\/?/, '').split('?')[0];
+function parseSegments(clean: string): Route {
   const parts = clean.split('/').filter(Boolean);
-  if (parts[0] === 'node' && parts[1]) return { page: 'node', id: parts[1] };
+  if (parts[0] === 'node' && parts[1]) {
+    let id = parts[1];
+    try {
+      id = decodeURIComponent(id);
+    } catch {
+      /* оставяме суровото ID */
+    }
+    return { page: 'node', id };
+  }
   if (parts[0] === 'cameras') return { page: 'cameras' };
   if (parts[0] === 'map') return { page: 'map' };
   if (parts[0] === 'about') return { page: 'about' };
@@ -34,20 +41,69 @@ export function parseHash(hash: string): Route {
   return { page: 'home' };
 }
 
-export function navigate(path: string) {
-  const target = '#' + (path.startsWith('/') ? path : '/' + path);
-  if (window.location.hash === target) return;
-  window.location.hash = target;
+/** Маршрут от pathname (напр. /node/N25, /admin/suspects). */
+export function parsePath(pathname: string): Route {
+  return parseSegments(pathname.split('?')[0]);
 }
 
-/** Query параметрите след „?“ в hash-а (напр. #/map?mode=heat&metric=pm25). */
+/** Стар hash формат (#/node/N25?metric=t) — за обратна съвместимост. */
+export function parseHash(hash: string): Route {
+  return parseSegments(hash.replace(/^#\/?/, '').split('?')[0]);
+}
+
+function routeToPath(route: Route): string {
+  switch (route.page) {
+    case 'node':
+      return `/node/${encodeURIComponent(route.id)}`;
+    case 'cameras':
+      return '/cameras';
+    case 'map':
+      return '/map';
+    case 'about':
+      return '/about';
+    case 'compare':
+      return '/compare';
+    case 'admin':
+      return route.tab === 'status' ? '/admin/status' : `/admin/${route.tab}`;
+    default:
+      return '/';
+  }
+}
+
+/** Превръща стар hash URL (#/node/N25?metric=t) в path URL (/node/N25?metric=t). */
+function legacyHashTarget(hash: string): string | null {
+  if (!hash.startsWith('#/')) return null;
+  const raw = hash.slice(1);
+  const qIndex = raw.indexOf('?');
+  const pathPart = qIndex >= 0 ? raw.slice(0, qIndex) : raw;
+  const query = qIndex >= 0 ? raw.slice(qIndex) : '';
+  return routeToPath(parseSegments(pathPart)) + query;
+}
+
+function currentRoute(): Route {
+  const legacy = legacyHashTarget(window.location.hash);
+  if (legacy) {
+    window.history.replaceState(null, '', legacy);
+    return parsePath(window.location.pathname);
+  }
+  return parsePath(window.location.pathname);
+}
+
+export function navigate(path: string) {
+  const target = path.startsWith('/') ? path : '/' + path;
+  const current = window.location.pathname + window.location.search;
+  if (current === target) return;
+  window.history.pushState(null, '', target);
+  window.dispatchEvent(new PopStateEvent('popstate'));
+}
+
+/** Query параметрите от адреса (напр. /map?mode=heat&metric=pm25). */
 export function readHashParams(): URLSearchParams {
-  const i = window.location.hash.indexOf('?');
-  return new URLSearchParams(i >= 0 ? window.location.hash.slice(i + 1) : '');
+  return new URLSearchParams(window.location.search);
 }
 
 /**
- * Обновява query параметрите в адреса без нова история и без hashchange
+ * Обновява query параметрите в адреса без нова история
  * (за споделяеми линкове към състоянието на картата/графиката/сравнението).
  */
 export function updateHashParams(
@@ -61,8 +117,9 @@ export function updateHashParams(
     sp.set(k, String(v));
   }
   const qs = sp.toString();
-  const target = '#' + (clean.startsWith('/') ? clean : '/' + clean) + (qs ? `?${qs}` : '');
-  if (window.location.hash !== target) window.history.replaceState(null, '', target);
+  const target = (clean.startsWith('/') ? clean : '/' + clean) + (qs ? `?${qs}` : '');
+  const current = window.location.pathname + window.location.search;
+  if (current !== target) window.history.replaceState(null, '', target);
 }
 
 export function goBack() {
@@ -71,11 +128,15 @@ export function goBack() {
 }
 
 export function useRoute(): Route {
-  const [route, setRoute] = useState<Route>(() => parseHash(window.location.hash));
+  const [route, setRoute] = useState<Route>(currentRoute);
   useEffect(() => {
-    const onChange = () => setRoute(parseHash(window.location.hash));
+    const onChange = () => setRoute(currentRoute());
+    window.addEventListener('popstate', onChange);
     window.addEventListener('hashchange', onChange);
-    return () => window.removeEventListener('hashchange', onChange);
+    return () => {
+      window.removeEventListener('popstate', onChange);
+      window.removeEventListener('hashchange', onChange);
+    };
   }, []);
   return route;
 }

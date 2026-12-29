@@ -429,7 +429,7 @@ export function StatusPage() {
                           {group.stations.slice(0, 8).map((id) => (
                             <a
                               key={id}
-                              href={`#/node/${id}`}
+                              href={`/node/${encodeURIComponent(id)}`}
                               className="font-semibold text-amber-500/90 transition hover:text-amber-500 hover:underline"
                             >
                               {id}

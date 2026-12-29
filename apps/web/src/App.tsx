@@ -85,6 +85,7 @@ export default function App() {
       title = `MeterAC Platform — ${t('nav.stations')}`;
     }
     const canonical = window.location.origin + window.location.pathname;
+    const shareUrl = canonical + window.location.search;
     document.title = title;
     setMeta('meta[name="description"]', desc);
     setMeta(
@@ -95,7 +96,7 @@ export default function App() {
     setMeta('meta[property="og:description"]', desc);
     setMeta('meta[name="twitter:title"]', title);
     setMeta('meta[name="twitter:description"]', desc);
-    setMeta('meta[property="og:url"]', canonical);
+    setMeta('meta[property="og:url"]', shareUrl);
     const canonicalLink = document.querySelector('link[rel="canonical"]');
     if (canonicalLink) canonicalLink.setAttribute('href', canonical);
   }, [route, nodes, t]);

@@ -309,7 +309,7 @@ export function AdminOps() {
                         {r.firingStations.map((s) => (
                           <a
                             key={s.id}
-                            href={`#/node/${s.id}`}
+                            href={`/node/${encodeURIComponent(s.id)}`}
                             title={s.name}
                             className="rounded-full border border-amber-400/30 bg-amber-400/10 px-1.5 py-0.5 text-[10px] font-semibold text-amber-500 transition hover:border-amber-400/60 hover:bg-amber-400/20"
                           >

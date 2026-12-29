@@ -395,8 +395,30 @@ test('API с реални данни: климат, AQI, мрежова меди
   assert.equal(sitemap.status, 200);
   assert.match(String(sitemap.body), /<urlset/);
   assert.match(String(sitemap.body), /<loc>http:\/\/127\.0\.0\.1:\d+\/<\/loc>/);
+  assert.match(String(sitemap.body), /\/node\/N25<\/loc>/);
+  assert.match(String(sitemap.body), /\/map<\/loc>/);
   assert.equal((await get('/assets/does-not-exist.js')).status, 404);
   assert.equal((await get('/favicon.ico')).status, 200);
   const health = await get('/api/health');
   assert.equal(health.headers.get('x-robots-tag'), 'noindex, nofollow');
+
+  // --- path-based routing: сървърно инжектиране на meta за crawler-и
+  const raw = async (p) => (await fetch(address + p)).text();
+  const nodeHtml = await raw('/node/N25');
+  assert.ok(nodeHtml.includes('<title>Troyan (N25) — MeterAC Platform</title>'));
+  assert.ok(nodeHtml.includes('property="og:title" content="Troyan (N25) — MeterAC Platform"'));
+  assert.ok(nodeHtml.includes('property="og:url" content="http://127.0.0.1:'));
+  assert.ok(nodeHtml.includes('/node/N25"'));
+  assert.ok(nodeHtml.includes('rel="canonical" href="http://127.0.0.1:'));
+  assert.ok(nodeHtml.includes('name="robots" content="index,follow,max-image-preview:large"'));
+  assert.ok(!nodeHtml.includes('__METERAC_ORIGIN__'));
+  const missingHtml = await raw('/node/N999');
+  assert.ok(missingHtml.includes('<title>N999 — MeterAC Platform</title>'));
+  const mapHtml = await raw('/map?mode=temp&metric=t');
+  assert.ok(mapHtml.includes('<title>Карта — MeterAC Platform</title>'));
+  assert.ok(mapHtml.includes('property="og:url" content="http://127.0.0.1:'));
+  assert.ok(mapHtml.includes('/map?mode=temp&amp;metric=t"'));
+  const adminHtml = await raw('/admin/suspects');
+  assert.ok(adminHtml.includes('<title>Администрация — MeterAC Platform</title>'));
+  assert.ok(adminHtml.includes('name="robots" content="noindex,nofollow"'));
 });

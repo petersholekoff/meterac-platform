@@ -151,7 +151,7 @@ async function main() {
           title: 'MeterAC Platform',
           body: issueText(lang, issue),
           tag: issue.key,
-          url: `/#/node/${issue.nodeId}`
+          url: `/node/${encodeURIComponent(issue.nodeId)}`
         };
         try {
           await webpush.sendNotification(

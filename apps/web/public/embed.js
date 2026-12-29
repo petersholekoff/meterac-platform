@@ -167,7 +167,7 @@
               minute: '2-digit'
             })
           : '';
-        linkEl.href = '/#/node/' + encodeURIComponent(station);
+        linkEl.href = '/node/' + encodeURIComponent(station);
       })
       .catch(function () {
         nameEl.textContent = station;

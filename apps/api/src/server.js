@@ -426,6 +426,8 @@ const dailyQualityStmt = db.prepare(`
 `);
 const nodeExistsStmt = db.prepare('SELECT id FROM nodes WHERE id = ?');
 const nodeNameListStmt = db.prepare('SELECT id, name FROM nodes');
+const nodeIdsStmt = db.prepare('SELECT id FROM nodes ORDER BY id');
+const nodeMetaStmt = db.prepare('SELECT id, name, location FROM nodes WHERE id = ?');
 const climateDailyStmt = db.prepare(
   'SELECT date, t, rh, pm25 FROM daily WHERE node_id = ? ORDER BY date'
 );
@@ -1645,17 +1647,35 @@ app.get('/robots.txt', async (req, reply) => {
 app.get('/sitemap.xml', async (req, reply) => {
   const origin = publicOrigin(req);
   const lastmod = new Date().toISOString().slice(0, 10);
+  const esc = (s) =>
+    String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  const entries = [
+    { loc: `${origin}/`, changefreq: 'hourly', priority: '1.0' },
+    { loc: `${origin}/map`, changefreq: 'hourly', priority: '0.9' },
+    { loc: `${origin}/compare`, changefreq: 'daily', priority: '0.8' },
+    { loc: `${origin}/cameras`, changefreq: 'daily', priority: '0.7' },
+    { loc: `${origin}/about`, changefreq: 'monthly', priority: '0.5' },
+    ...nodeIdsStmt
+      .all()
+      .map((n) => ({
+        loc: `${origin}/node/${encodeURIComponent(n.id)}`,
+        changefreq: 'hourly',
+        priority: '0.8'
+      }))
+  ];
+  const body = entries
+    .map(
+      (e) =>
+        `  <url>\n    <loc>${esc(e.loc)}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${e.changefreq}</changefreq>\n    <priority>${e.priority}</priority>\n  </url>`
+    )
+    .join('\n');
   reply.header('Cache-Control', 'public, max-age=3600').type('application/xml; charset=utf-8');
-  return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>${origin}/</loc>
-    <lastmod>${lastmod}</lastmod>
-    <changefreq>hourly</changefreq>
-    <priority>1.0</priority>
-  </url>
-</urlset>
-`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${body}\n</urlset>\n`;
 });
 
 // In-memory кеш за таймлапс: ограничен по брой записи и общ размер (JSON байтове).
@@ -2062,13 +2082,132 @@ app.get('/api/nodes/:id/series', { config: { rateLimit: { max: 180, timeWindow: 
   return { nodeId: id, metric, resolution, points: downsample(points) };
 });
 
+const DEFAULT_META_TITLE =
+  'MeterAC Platform — метеорологични станции, карта и качество на въздуха';
+const DEFAULT_META_DESCRIPTION =
+  'Локален архив и визуализация на данните от meter.ac за България — 230+ метеорологични станции, графики, карта, камери, климат, качество на въздуха, PM2.5 и AQI.';
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+/** Мета данни за сървърно инжектиране в index.html (OG/Twitter/canonical/robots). */
+function routeMeta(req, origin) {
+  let pathname = '/';
+  let search = '';
+  try {
+    const u = new URL(String(req.url || '/'), 'http://local');
+    pathname = u.pathname || '/';
+    search = u.search || '';
+  } catch {
+    /* използваме началните стойности */
+  }
+  try {
+    pathname = decodeURIComponent(pathname);
+  } catch {
+    /* оставяме суровия path */
+  }
+  if (pathname.length > 1) pathname = pathname.replace(/\/+$/, '');
+
+  let title = DEFAULT_META_TITLE;
+  let description = DEFAULT_META_DESCRIPTION;
+  let robots = 'index,follow,max-image-preview:large';
+
+  const nodeMatch = /^\/node\/([^/]+)$/i.exec(pathname);
+  if (nodeMatch) {
+    const id = nodeMatch[1];
+    const node = nodeMetaStmt.get(id);
+    if (node) {
+      const place = node.location && node.location !== node.name ? `, ${node.location}` : '';
+      title = `${node.name} (${node.id}) — MeterAC Platform`;
+      description = `Актуални данни, графика, климат, рекорди и качество на въздуха за станция ${node.name} (${node.id})${place} от meter.ac.`;
+    } else {
+      title = `${id} — MeterAC Platform`;
+      description = `Станция ${id} — актуални данни, графика и климат от meter.ac.`;
+    }
+  } else if (pathname === '/map') {
+    title = 'Карта — MeterAC Platform';
+    description =
+      'Интерактивна карта на метеорологичните станции в България — стойности по метрика, температура, влажност, налягане, PM2.5, радиация и timelapse.';
+  } else if (pathname === '/compare') {
+    title = 'Сравнение на станции — MeterAC Platform';
+    description =
+      'Сравняване на до 4 станции или мрежовата медиана от meter.ac — температура, влажност, налягане, PM2.5, PM10, радиация и още.';
+  } else if (pathname === '/cameras') {
+    title = 'Камери — MeterAC Platform';
+    description =
+      'Актуални камери от метеорологичните станции на meter.ac — видео поток и последен кадър.';
+  } else if (pathname === '/about') {
+    title = 'За meter.ac — MeterAC Platform';
+    description =
+      'Информация за мрежата meter.ac, проекта MeterAC Platform, източниците на данни и технологиите.';
+  } else if (pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/status') {
+    title = 'Администрация — MeterAC Platform';
+    description =
+      'Демо администрация (само за преглед) на MeterAC Platform — състояние на системата, съмнителни станции, качество и експлоатация.';
+    robots = 'noindex,nofollow';
+  }
+
+  const base = origin + (pathname === '/' ? '/' : pathname);
+  return {
+    title: title.slice(0, 140),
+    description: description.slice(0, 320),
+    robots,
+    canonical: base,
+    ogUrl: base + search
+  };
+}
+
+function applyMetaTags(html, meta) {
+  const e = escHtml;
+  const set = (re, tag) => html.replace(re, tag);
+  html = set(/<title>[\s\S]*?<\/title>/i, `<title>${e(meta.title)}</title>`);
+  html = set(
+    /<meta\s+name="description"[\s\S]*?\/>/i,
+    `<meta name="description" content="${e(meta.description)}" />`
+  );
+  html = set(
+    /<meta\s+name="robots"[\s\S]*?\/>/i,
+    `<meta name="robots" content="${e(meta.robots)}" />`
+  );
+  html = set(
+    /<link\s+rel="canonical"[\s\S]*?\/>/i,
+    `<link rel="canonical" href="${e(meta.canonical)}" />`
+  );
+  html = set(
+    /<meta\s+property="og:title"[\s\S]*?\/>/i,
+    `<meta property="og:title" content="${e(meta.title)}" />`
+  );
+  html = set(
+    /<meta\s+property="og:description"[\s\S]*?\/>/i,
+    `<meta property="og:description" content="${e(meta.description)}" />`
+  );
+  html = set(
+    /<meta\s+property="og:url"[\s\S]*?\/>/i,
+    `<meta property="og:url" content="${e(meta.ogUrl)}" />`
+  );
+  html = set(
+    /<meta\s+name="twitter:title"[\s\S]*?\/>/i,
+    `<meta name="twitter:title" content="${e(meta.title)}" />`
+  );
+  html = set(
+    /<meta\s+name="twitter:description"[\s\S]*?\/>/i,
+    `<meta name="twitter:description" content="${e(meta.description)}" />`
+  );
+  return html;
+}
+
 const webDist = fileURLToPath(new URL('../../web/dist', import.meta.url));
 if (fs.existsSync(webDist)) {
   const indexFile = path.join(webDist, 'index.html');
   const sendIndex = (req, reply) => {
-    const html = fs
-      .readFileSync(indexFile, 'utf8')
-      .replaceAll('__METERAC_ORIGIN__', publicOrigin(req));
+    const origin = publicOrigin(req);
+    let html = fs.readFileSync(indexFile, 'utf8').replaceAll('__METERAC_ORIGIN__', origin);
+    html = applyMetaTags(html, routeMeta(req, origin));
     return reply
       .type('text/html; charset=utf-8')
       .header('Cache-Control', 'no-cache')

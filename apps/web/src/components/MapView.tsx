@@ -529,7 +529,7 @@ export function MapView({ nodes, onSelect }: Props) {
              ${warnHtml}T: ${fmt1(n.t)} °C · RH: ${fmt0(n.rh)} %<br/>
              ${t('map.pressure')}: ${fmt1(n.p_sea)} hPa<br/>
              PM2.5: ${fmt0(n.pm25)} · CPM: ${fmt0(n.cpm)}<br/>
-             <a href="#" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+             <a href="/node/${encodeURIComponent(n.id)}" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
            </div>`
         );
         marker.on('popupopen', (e) => {
@@ -613,7 +613,7 @@ export function MapView({ nodes, onSelect }: Props) {
              <b>${escapeHtml(n.name)}</b><br/>
              <span style="color:#8A93A3">${safeId}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
              ${t('metric.' + fieldMetric)}: <b>${fmt1(v)} ${escapeHtml(def.unit)}</b><br/>
-             <a href="#" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+             <a href="/node/${encodeURIComponent(n.id)}" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
            </div>`
         );
         marker.bindTooltip(
