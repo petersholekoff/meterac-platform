@@ -90,6 +90,16 @@ N25,Troyan,399.3,42.8876,24.7121,https://kade.si/#map=19/1/2/0,5,node,MS8607,MS8
   assert.equal(m.sensors.reportingFrequency, 5);
 });
 
+test('parseMetadataCsv пропуска тестовите станции (test_*)', () => {
+  const csv = `NodeID,Location,Altitude,Latitude,Longitude,Map_URL(kade.si),Height,Gauge_Info,Temperature,Pressure,Humidity,PM,Gamma,ReportingFrequency
+N25,Troyan,399.3,42.8876,24.7121,https://kade.si/#map=19/1/2/0,5,node,MS8607,MS8607,MS8607,HPMA115S0-XXX,SMB-20,5
+N16,test_indoors,167.9,42.1375,24.7512,https://kade.si/#map=19/1/2/0,9,node,MS8607,MS8607,MS8607,HPMA115S0-XXX,SMB-20,5`;
+  const map = parseMetadataCsv(csv);
+  assert.equal(map.size, 1);
+  assert.ok(map.has('N25'));
+  assert.ok(!map.has('N16'));
+});
+
 test('parseDaily чете дневните агрегати и празните стойности', () => {
   const rows = parseDaily(
     '21.12.2026\t9.6\t969\t59\t42\t56\t26.1\n22.12.2026  1.0  970  80  -  5  -\n'

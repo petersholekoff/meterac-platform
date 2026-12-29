@@ -6,7 +6,7 @@
 
 A self-hosted platform for **archiving, analyzing and visualizing** data from [meter.ac](https://meter.ac) — a network of meteorological and environmental sensor stations in Bulgaria.
 
-It keeps a local SQLite archive of **94M+ 5-minute records from 232 stations** (plus daily aggregates since 2018), enriches the readings with derived values, climate normals, air quality, map layers and anomaly checks, and exposes everything through a Fastify REST API and an installable React PWA with Bulgarian/English interface.
+It keeps a local SQLite archive of **94M+ 5-minute records from 231 stations** (plus daily aggregates since 2018), enriches the readings with derived values, climate normals, air quality, map layers and anomaly checks, and exposes everything through a Fastify REST API and an installable React PWA with Bulgarian/English interface.
 
 The project also includes a **read-only demo administration panel** (`/admin`) for monitoring the system, analyzing suspicious stations, inspecting data quality and previewing future editing capabilities — no login and no write access.
 

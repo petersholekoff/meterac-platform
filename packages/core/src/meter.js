@@ -77,8 +77,12 @@ export function parseMetadataCsv(text) {
   for (const line of lines.slice(1)) {
     const p = line.split(',');
     if (p.length < 5) continue;
+    const location = p[1] || null;
+    // Тестовите станции (напр. test_indoors) са в nodes.csv, но не са част от
+    // текущата мрежа на meter.ac — не ги вкарваме в платформата.
+    if (location && /^test[_-]/i.test(location)) continue;
     map.set(p[0], {
-      location: p[1] || null,
+      location,
       altitude: parseNum(p[2]),
       lat: parseNum(p[3]),
       lon: parseNum(p[4]),
