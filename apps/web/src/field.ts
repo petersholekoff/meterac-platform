@@ -12,6 +12,8 @@ export interface FieldDef {
   min: number;
   max: number;
   stops: { v: number; c: [number, number, number] }[];
+  /** Ако е зададено: дискретни цветови стъпки с тази ширина вместо плавен градиент. */
+  step?: number;
 }
 
 // Точни граници на България (от bg-oblasti.geojson).
@@ -52,15 +54,16 @@ export const FIELD_DEFS: FieldDef[] = [
   {
     key: 'p',
     unit: 'hPa',
-    min: 980,
-    max: 1040,
+    min: 1000,
+    max: 1030,
+    step: 5,
     stops: [
-      { v: 980, c: [59, 130, 246] },
-      { v: 995, c: [34, 211, 238] },
-      { v: 1005, c: [163, 230, 53] },
+      { v: 1000, c: [59, 130, 246] },
+      { v: 1005, c: [34, 211, 238] },
+      { v: 1010, c: [52, 211, 153] },
       { v: 1015, c: [250, 204, 21] },
-      { v: 1025, c: [251, 146, 60] },
-      { v: 1040, c: [239, 68, 68] }
+      { v: 1020, c: [251, 146, 60] },
+      { v: 1025, c: [239, 68, 68] }
     ]
   },
   {
@@ -99,6 +102,13 @@ export const fieldDef = (key: string): FieldDef =>
 
 export function fieldRgb(def: FieldDef, value: number): [number, number, number] {
   const v = Math.max(def.min, Math.min(def.max, value));
+  if (def.step && def.step > 0) {
+    const idx = Math.min(
+      def.stops.length - 1,
+      Math.max(0, Math.floor((v - def.min) / def.step))
+    );
+    return def.stops[idx].c;
+  }
   const stops = def.stops;
   let i = 0;
   while (i < stops.length - 2 && v > stops[i + 1].v) i++;
@@ -113,6 +123,15 @@ export function fieldRgb(def: FieldDef, value: number): [number, number, number]
 }
 
 export function fieldGradientCss(def: FieldDef): string {
+  if (def.step && def.step > 0) {
+    const n = def.stops.length;
+    const parts = def.stops.map((s, i) => {
+      const from = ((i / n) * 100).toFixed(2);
+      const to = (((i + 1) / n) * 100).toFixed(2);
+      return `rgb(${s.c.join(',')}) ${from}% ${to}%`;
+    });
+    return `linear-gradient(to right, ${parts.join(', ')})`;
+  }
   const steps = Array.from({ length: 11 }, (_, i) => {
     const [r, g, b] = fieldRgb(def, def.min + ((def.max - def.min) * i) / 10);
     return `rgb(${r},${g},${b})`;
