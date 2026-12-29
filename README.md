@@ -56,6 +56,7 @@ All raw and derived data stays in the archive; quality flags only control what i
   - `jump` → temperature and pressure
 - **Public UI** — the station list and station page still show the station with a warning; the archive and per-station charts remain available.
 - **Checks** — plausible ranges, spatial deviation from neighboring stations (IDW; temperature and pressure), temperature outlier vs. monthly seasonal deviation, network-relative radiation/PM limits, stuck sensors, day-to-day jumps.
+- **Automatic for every station** — there are no hard-coded station IDs: flags are computed from data and apply to new stations as soon as enough history is available. `range` works immediately from the latest reading (even offline); `bias` requires ≥7 daily values in the last 14 days vs. ≥2 clean active stations at ±250 m / 8–150 km with median difference ≥ +4 °C; `pmStuck` requires ≥20 daily PM2.5 values in 90 days with max ≤5 µg/m³, ≤5 distinct values and current ≤5; `rhStuck` requires ≥15 daily RH values in 30 days with average ≥98%, ≤3 distinct values and current ≥90%; `stuck` requires 12+ consecutive readings (~45 min) with unchanged T and RH.
 - **History** — the admin panel snapshots suspect counts every 5 minutes and records transitions (`new`, `changed`, `recovered`) with average recovery time.
 
 ## Alert rules
