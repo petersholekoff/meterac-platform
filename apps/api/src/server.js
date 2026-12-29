@@ -239,6 +239,73 @@ const FRESH_WINDOW_MS = 3600_000;
 const ENRICH_TTL_MS = 60_000;
 let enrichedCache = { at: 0, median: null, rows: [] };
 
+// Дневни температури за последните 14 дни — кешират се по 1 час (daily се обновява веднъж дневно).
+const TEMP_BIAS_TTL_MS = 3600_000;
+let dailyTempCache = { at: 0, byDate: new Map() };
+function recentDailyTemps() {
+  if (dailyTempCache.at && Date.now() - dailyTempCache.at < TEMP_BIAS_TTL_MS) {
+    return dailyTempCache.byDate;
+  }
+  const startDate = localDateStr(new Date(Date.now() - 13 * 86_400_000));
+  const rows = db
+    .prepare('SELECT node_id, date, t FROM daily WHERE date >= ? AND t IS NOT NULL')
+    .all(startDate);
+  const byDate = new Map();
+  for (const r of rows) {
+    let m = byDate.get(r.date);
+    if (!m) byDate.set(r.date, (m = new Map()));
+    m.set(r.node_id, r.t);
+  }
+  dailyTempCache = { at: Date.now(), byDate };
+  return byDate;
+}
+
+/**
+ * Систематично топли станции: медианна дневна разлика ≥ +4 °C спрямо поне 2
+ * съседни станции на сходна височина (±250 m, 8–150 km) за последните 14 дни.
+ */
+function computeTempBias(rows) {
+  const byDate = recentDailyTemps();
+  const clean = rows.filter(
+    (r) =>
+      r.active === 1 &&
+      r.suspect === 0 &&
+      r.lat != null &&
+      r.lon != null &&
+      r.altitude != null
+  );
+  const byId = new Map();
+  for (const n of clean) {
+    const neighbors = clean
+      .filter((o) => o.id !== n.id && Math.abs(o.altitude - n.altitude) <= 250)
+      .map((o) => ({ o, d: haversineKm(n.lat, n.lon, o.lat, o.lon) }))
+      .filter((x) => x.d >= 8 && x.d <= 150)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, 6);
+    if (neighbors.length < 2) continue;
+    const diffs = [];
+    for (const m of byDate.values()) {
+      const t = m.get(n.id);
+      if (t == null) continue;
+      let wSum = 0;
+      let vSum = 0;
+      for (const { o, d } of neighbors) {
+        const v = m.get(o.id);
+        if (v == null) continue;
+        const w = 1 / ((d / 10) ** 2 + 0.01);
+        wSum += w;
+        vSum += w * v;
+      }
+      if (wSum > 0) diffs.push(t - vSum / wSum);
+    }
+    if (diffs.length < 7) continue;
+    diffs.sort((a, b) => a - b);
+    const med = diffs[Math.floor(diffs.length / 2)];
+    if (med >= 4) byId.set(n.id, +med.toFixed(1));
+  }
+  return byId;
+}
+
 const withFreshness = (row) => ({
   ...row,
   active: row.last_ts != null && Date.now() - row.last_ts <= FRESH_WINDOW_MS ? 1 : 0,
@@ -257,7 +324,7 @@ const withFreshness = (row) => ({
 });
 
 // Тежки (аномални) флагове → станцията се изключва от всички карти, таймлапс и медиана.
-const HARD_FLAGS = new Set(['range', 'spatial', 'temp_outlier', 'cpm', 'pmHigh']);
+const HARD_FLAGS = new Set(['range', 'spatial', 'temp_outlier', 'bias', 'cpm', 'pmHigh']);
 // Меки флагове → изключват само данните за засегнатата метрика (не цялата станция).
 // Същите правила са и в `isMetricExcluded` във фронтенда.
 const SOFT_METRIC_FLAGS = {
@@ -1556,6 +1623,16 @@ function enrichedNodes() {
       suspect: r.suspect === 1 || (active && (outlier === 1 || uniq.length)) ? 1 : 0
     };
   });
+  // Систематично топли станции (постоянен bias спрямо съседите по височина) —
+  // твърд флаг, защото изкривяват температурната карта и статистиките.
+  const biasById = computeTempBias(rows);
+  for (const r of rows) {
+    const b = biasById.get(r.id);
+    if (b == null) continue;
+    r.quality_flags = [...new Set([...r.quality_flags, 'bias'])];
+    r.suspect = 1;
+    r.temp_bias = b;
+  }
   // Статистиките (медианата на мрежата) не ползват данни от съмнителни станции:
   // изключваме тежките флагове и меките, които засягат температурата (stuck/jump).
   const statsTemps = rows

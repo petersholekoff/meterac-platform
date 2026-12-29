@@ -46,7 +46,7 @@ Open `/admin` (old `#/admin` and `#/status` links redirect automatically). There
 
 All raw and derived data stays in the archive; quality flags only control what is shown in statistics, maps and rankings.
 
-- **Hard flags** — `range`, `spatial`, `temp_outlier`, `cpm`, `pmHigh`: the station is treated as a suspect and excluded from maps, timelapse, network statistics and rankings.
+- **Hard flags** — `range`, `spatial`, `temp_outlier`, `bias`, `cpm`, `pmHigh`: the station is treated as a suspect and excluded from maps, timelapse, network statistics and rankings. `bias` marks a persistent warm temperature bias (median daily difference ≥ +4 °C over 14 days vs. nearby same-altitude stations).
 - **Soft flags** — exclude only the affected metric:
   - `pressure` → pressure (`p`)
   - `pm` → PM2.5 and PM10

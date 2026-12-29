@@ -230,7 +230,7 @@ export function metricValue(n: ApiNode, key: string): number | null {
 }
 
 // Тежки (аномални) флагове: станцията се крие от всички карти.
-const HARD_FLAGS = new Set(['range', 'spatial', 'temp_outlier', 'cpm', 'pmHigh']);
+const HARD_FLAGS = new Set(['range', 'spatial', 'temp_outlier', 'bias', 'cpm', 'pmHigh']);
 // Меки флагове: изключват само данните за съответната метрика, не цялата станция.
 // (същите правила като в API-то за таймлапс и мрежова медиана)
 const SOFT_METRIC_FLAGS: Record<string, string[]> = {

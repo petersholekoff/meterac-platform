@@ -144,7 +144,7 @@ export const openapi = {
       get: {
         summary: 'All stations',
         description:
-          'Metadata + latest values. Fields: active (data within 1 hour), suspect (anomalous; active stations only), quality_flags (reasons: range, spatial, temp_outlier, cpm, pmHigh, jump, stuck, pressure — inconsistent with p_raw/altitude or >8 hPa off neighbouring stations, pm, dew), temp_outlier.',
+          'Metadata + latest values. Fields: active (data within 1 hour), suspect (anomalous current or physically invalid last readings), quality_flags (reasons: range, spatial, temp_outlier, bias — persistent warm temperature bias vs. nearby same-altitude stations, cpm, pmHigh, jump, stuck, pressure — inconsistent with p_raw/altitude or >8 hPa off neighbouring stations, pm, dew), temp_outlier.',
         responses: { 200: { description: 'Array of stations' } }
       }
     },
@@ -222,7 +222,7 @@ export const openapi = {
       get: {
         summary: 'Network median time series',
         description:
-          'Median across stations, excluding stations with hard anomaly flags (range, spatial, temp_outlier, cpm, pmHigh) and stations whose soft flags affect the selected metric (pressure→p, pm→pm25/pm10, dew→dew, stuck→t/rh/dew, jump→t/p), per 5-minute bucket (raw) or per day (daily). Raw requests are limited to 62 days; use res=daily for longer periods.',
+          'Median across stations, excluding stations with hard anomaly flags (range, spatial, temp_outlier, bias, cpm, pmHigh) and stations whose soft flags affect the selected metric (pressure→p, pm→pm25/pm10, dew→dew, stuck→t/rh/dew, jump→t/p), per 5-minute bucket (raw) or per day (daily). Raw requests are limited to 62 days; use res=daily for longer periods.',
         parameters: [
           {
             name: 'metric',
@@ -277,7 +277,7 @@ export const openapi = {
       get: {
         summary: 'Timelapse (5-minute frames)',
         description:
-          'Compact 5-minute frames for the selected metric over a window ending at `to` (default: now). Includes stations with coordinates except those with hard anomaly flags (range, spatial, temp_outlier, cpm, pmHigh) and those whose soft flags affect the selected metric (pressure→p, pm→pm25/pm10, dew→dew, stuck→t/rh/dew, jump→t/p); values are also filtered by physical limits per metric. The UI uses 24h/48h/168h windows and an optional end date.',
+          'Compact 5-minute frames for the selected metric over a window ending at `to` (default: now). Includes stations with coordinates except those with hard anomaly flags (range, spatial, temp_outlier, bias, cpm, pmHigh) and those whose soft flags affect the selected metric (pressure→p, pm→pm25/pm10, dew→dew, stuck→t/rh/dew, jump→t/p); values are also filtered by physical limits per metric. The UI uses 24h/48h/168h windows and an optional end date.',
         parameters: [
           {
             name: 'metric',
