@@ -109,7 +109,7 @@ export function StationList({ nodes, favorites, error, onToggleFavorite, onSelec
   return (
     <div className="space-y-5">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <SummaryCard label={t('list.stations')} value={String(nodes.length)} />
+        <SummaryCard label={t('list.allStations')} value={String(nodes.length)} />
         <SummaryCard label={t('list.active')} value={String(active)} color="text-emerald-400" />
         <SummaryCard
           label={t('list.avgTemp')}
