@@ -6,7 +6,7 @@ import { useI18n } from '../i18n';
 import { navigate } from '../router';
 import { downloadCsv } from '../csv';
 
-type QualityFilter = 'all' | 'suspect' | 'hard' | 'soft' | 'low' | 'backfillError';
+type QualityFilter = 'all' | 'active' | 'suspect' | 'hard' | 'soft' | 'low' | 'backfillError';
 type QualitySort = 'name' | 'coverage' | 'gaps' | 'uptime' | 'longest';
 
 export function AdminQuality() {
@@ -43,6 +43,8 @@ export function AdminQuality() {
         return false;
       }
       switch (filter) {
+        case 'active':
+          return s.active === 1;
         case 'suspect':
           return s.suspect === 1;
         case 'hard':
@@ -167,6 +169,7 @@ export function AdminQuality() {
 
   const filters: { key: QualityFilter; label: string }[] = [
     { key: 'all', label: t('admin.suspects.all') },
+    { key: 'active', label: t('admin.quality.filter.active') },
     { key: 'suspect', label: t('admin.quality.filter.suspect') },
     { key: 'hard', label: t('admin.suspects.severity.hard') },
     { key: 'soft', label: t('admin.suspects.severity.soft') },
