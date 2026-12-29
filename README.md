@@ -15,7 +15,7 @@ The project also includes a **read-only demo administration panel** (`/admin`) f
 ## Highlights
 
 - **Full local archive** — current conditions every 5 minutes, daily aggregates, complete raw history backfill, cameras and metadata, all in SQLite (WAL).
-- **Station analytics** — 7 metrics × 6H / 24H / 7D / 30D / 6M / 1Y / 10Y charts with automatic fallback to daily aggregates, overlay of yesterday / same period 7 days ago, CSV export.
+- **Station analytics** — 6 metrics × 6H / 24H / 7D / 30D / 6M / 1Y / 10Y charts with automatic fallback to daily aggregates, overlay of yesterday / same period 7 days ago, CSV export, and a calendar to open any day since the station started (5-minute raw data for that day, daily fallback).
 - **Comparison** — up to 4 stations or the network median on one chart.
 - **Climate & records** — today vs. normal for the date (±5 days, previous years), records for the calendar date, all-time extremes and monthly normals.
 - **Air quality** — European AQI with PM2.5 colors and a per-year PM2.5 calendar with WHO/EU limits.
