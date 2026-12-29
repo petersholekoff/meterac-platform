@@ -28,7 +28,7 @@ function lerpRgb(a: Rgb, b: Rgb, k: number): Rgb {
   ];
 }
 
-// 50 нюанса за налягане (980–1030 hPa, по 1 hPa) през синьо → циан → зелено → жълто → оранжево → червено.
+// 80 нюанса за налягане (990–1030 hPa, по 0.5 hPa / 0.5 mbar) през синьо → циан → зелено → жълто → оранжево → червено.
 const PRESSURE_ANCHORS: { t: number; c: Rgb }[] = [
   { t: 0, c: [37, 99, 235] },
   { t: 0.2, c: [34, 211, 238] },
@@ -37,8 +37,8 @@ const PRESSURE_ANCHORS: { t: number; c: Rgb }[] = [
   { t: 0.8, c: [251, 146, 60] },
   { t: 1, c: [220, 38, 38] }
 ];
-const PRESSURE_STOPS = Array.from({ length: 50 }, (_, i) => {
-  const t = i / 49;
+const PRESSURE_STOPS = Array.from({ length: 80 }, (_, i) => {
+  const t = i / 79;
   let a = PRESSURE_ANCHORS[0];
   let b = PRESSURE_ANCHORS[PRESSURE_ANCHORS.length - 1];
   for (let j = 0; j < PRESSURE_ANCHORS.length - 1; j++) {
@@ -49,7 +49,7 @@ const PRESSURE_STOPS = Array.from({ length: 50 }, (_, i) => {
     }
   }
   const k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
-  return { v: 980 + i, c: lerpRgb(a.c, b.c, k) };
+  return { v: 990 + i * 0.5, c: lerpRgb(a.c, b.c, k) };
 });
 
 // Точни граници на България (от bg-oblasti.geojson).
@@ -90,11 +90,11 @@ export const FIELD_DEFS: FieldDef[] = [
   {
     key: 'p',
     unit: 'hPa',
-    min: 980,
+    min: 990,
     max: 1030,
-    step: 1,
+    step: 0.5,
     stops: PRESSURE_STOPS,
-    ticks: [980, 990, 1000, 1010, 1020, 1030]
+    ticks: [990, 1000, 1010, 1020, 1030]
   },
   {
     key: 'pm25',
