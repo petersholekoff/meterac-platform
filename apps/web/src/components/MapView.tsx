@@ -31,7 +31,7 @@ interface Props {
 }
 
 type StatusFilter = 'all' | 'active' | 'offline';
-type MapMode = 'stations' | 'temp' | 'heat' | 'timelapse';
+type MapMode = 'stations' | 'temp' | 'timelapse';
 
 const FILTERS: { key: StatusFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'map.all' },
@@ -91,7 +91,7 @@ export function MapView({ nodes, onSelect }: Props) {
   });
   const [mode, setMode] = useState<MapMode>(() => {
     const m = initialParams.get('mode');
-    return m === 'temp' || m === 'heat' || m === 'timelapse' ? m : 'stations';
+    return m === 'temp' || m === 'timelapse' ? m : 'stations';
   });
   const [dataVersion, setDataVersion] = useState(0);
   const [moveTick, setMoveTick] = useState(0);
@@ -592,47 +592,6 @@ export function MapView({ nodes, onSelect }: Props) {
           v: metricValue(n, fieldMetric) as number
         }));
       field = renderField(pts, viewportBounds(m), def, outline.current);
-    } else if (mode === 'heat') {
-      // Режим „Стойности“: текущи стойности по станции, без интерполация.
-      // Показват се само активни станции БЕЗ съмнителни данни с валидна стойност
-      // за избраната метрика.
-      for (const n of nodes) {
-        if (!usableForField(n, fieldMetric)) continue;
-        const v = metricValue(n, fieldMetric) as number;
-        const [r, g, bl] = fieldRgb(def, v);
-        const marker = L.circleMarker([n.lat as number, n.lon as number], {
-          radius: 7,
-          color: '#0B0D12',
-          weight: 1,
-          fillColor: `rgb(${r},${g},${bl})`,
-          fillOpacity: 0.9
-        });
-        const safeId = escapeHtml(n.id);
-        marker.bindPopup(
-          `<div style="min-width:170px;font-family:system-ui">
-             <b>${escapeHtml(n.name)}</b><br/>
-             <span style="color:#8A93A3">${safeId}${n.altitude != null ? ` · ${Math.round(n.altitude)} m` : ''}</span><br/>
-             ${t('metric.' + fieldMetric)}: <b>${fmt1(v)} ${escapeHtml(def.unit)}</b><br/>
-             <a href="/node/${encodeURIComponent(n.id)}" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
-           </div>`
-        );
-        marker.bindTooltip(
-          `${escapeHtml(n.name)}: ${fmt1(v)} ${escapeHtml(def.unit)}`,
-          { direction: 'top', offset: [0, -6], opacity: 0.95 }
-        );
-        marker.on('popupopen', (e) => {
-          const link = (e.popup.getElement() as HTMLElement | null)?.querySelector(
-            'a[data-node]'
-          );
-          link?.addEventListener('click', (ev) => {
-            ev.preventDefault();
-            onSelectRef.current(n.id);
-          });
-        });
-        marker.addTo(l);
-      }
-      regions.current?.bringToFront();
-      return;
     } else if (tl && tl.frames.length) {
       const cacheKey = `${fieldMetric}:${tlIndex}`;
       const cached = tlCache.current.get(cacheKey);
@@ -698,7 +657,6 @@ export function MapView({ nodes, onSelect }: Props) {
           {(
             [
               { key: 'stations', label: t('map.layerStations') },
-              { key: 'heat', label: t('map.layerValues') },
               { key: 'temp', label: t('map.layerField') },
               { key: 'timelapse', label: t('map.layerTimelapse') }
             ] as const
@@ -787,13 +745,9 @@ export function MapView({ nodes, onSelect }: Props) {
           <p className="mt-1 max-w-[200px] text-[10px] text-subtle">
             {mode === 'timelapse'
               ? fmtFrame(frameTs)
-              : mode === 'heat'
-                ? t('map.heatNote', {
-                    n: nodes.filter((n) => usableForField(n, fieldMetric)).length
-                  })
-                : t('map.fieldNote', {
-                    n: nodes.filter((n) => usableForField(n, fieldMetric)).length
-                  })}
+              : t('map.fieldNote', {
+                  n: nodes.filter((n) => usableForField(n, fieldMetric)).length
+                })}
           </p>
         </div>
       )}

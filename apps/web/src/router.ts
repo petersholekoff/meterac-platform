@@ -97,7 +97,7 @@ export function navigate(path: string) {
   window.dispatchEvent(new PopStateEvent('popstate'));
 }
 
-/** Query параметрите от адреса (напр. /map?mode=heat&metric=pm25). */
+/** Query параметрите от адреса (напр. /map?mode=temp&metric=pm25). */
 export function readHashParams(): URLSearchParams {
   return new URLSearchParams(window.location.search);
 }
