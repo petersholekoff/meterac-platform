@@ -6,7 +6,15 @@ import { useI18n } from '../i18n';
 import { navigate } from '../router';
 import { downloadCsv } from '../csv';
 
-type QualityFilter = 'all' | 'active' | 'suspect' | 'hard' | 'soft' | 'low' | 'backfillError';
+type QualityFilter =
+  | 'all'
+  | 'active'
+  | 'archive'
+  | 'suspect'
+  | 'hard'
+  | 'soft'
+  | 'low'
+  | 'backfillError';
 type QualitySort = 'name' | 'coverage' | 'gaps' | 'uptime' | 'longest';
 
 export function AdminQuality() {
@@ -16,7 +24,7 @@ export function AdminQuality() {
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState<QualityFilter>('all');
+  const [filter, setFilter] = useState<QualityFilter>('active');
   const [sort, setSort] = useState<QualitySort>('coverage');
 
   const load = useCallback(async () => {
@@ -45,6 +53,8 @@ export function AdminQuality() {
       switch (filter) {
         case 'active':
           return s.active === 1;
+        case 'archive':
+          return s.records === 0;
         case 'suspect':
           return s.suspect === 1;
         case 'hard':
@@ -85,7 +95,8 @@ export function AdminQuality() {
       avgCov,
       low: stations.filter((s) => s.coverage < 0.9).length,
       suspect: stations.filter((s) => s.suspect === 1).length,
-      backfillErr: stations.filter((s) => s.backfill && s.backfill.status !== 'done').length
+      backfillErr: stations.filter((s) => s.backfill && s.backfill.status !== 'done').length,
+      archive: stations.filter((s) => s.records === 0).length
     };
   }, [stations]);
 
@@ -170,6 +181,7 @@ export function AdminQuality() {
   const filters: { key: QualityFilter; label: string }[] = [
     { key: 'all', label: t('admin.suspects.all') },
     { key: 'active', label: t('admin.quality.filter.active') },
+    { key: 'archive', label: t('admin.quality.filter.archive', { n: days }) },
     { key: 'suspect', label: t('admin.quality.filter.suspect') },
     { key: 'hard', label: t('admin.suspects.severity.hard') },
     { key: 'soft', label: t('admin.suspects.severity.soft') },
@@ -211,9 +223,14 @@ export function AdminQuality() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <SummaryCard label={t('admin.suspects.col.station')} value={String(summary.total)} />
         <SummaryCard label={t('admin.quality.avgCoverage')} value={pct(summary.avgCov)} />
+        <SummaryCard
+          label={t('admin.quality.filter.archive', { n: days })}
+          value={String(summary.archive)}
+          color={summary.archive ? 'text-amber-500' : 'text-ink'}
+        />
         <SummaryCard
           label={t('admin.quality.lowCoverage')}
           value={String(summary.low)}
@@ -288,6 +305,7 @@ export function AdminQuality() {
                       ? 'text-muted'
                       : 'text-amber-500';
                 const bf = s.backfill;
+                const noData = s.records === 0;
                 return (
                   <tr key={s.id} className="border-t border-line/30 align-top first:border-t-0">
                     <td className="px-3 py-2">
@@ -340,19 +358,37 @@ export function AdminQuality() {
                       </p>
                     </td>
                     <td className="px-3 py-2 tabular-nums text-[11px]">
-                      <span className={`font-bold ${covColor}`}>{pct(s.coverage)}</span>
-                      <p className="text-[10px] text-subtle">
-                        {s.records.toLocaleString(locale)} / {data.expected.toLocaleString(locale)}
-                      </p>
-                      <p className="text-[10px] text-subtle">
-                        {t('detail.dailyRecords')}: {s.dailyRecords}
-                      </p>
+                      {noData ? (
+                        <>
+                          <span className="font-bold text-subtle">—</span>
+                          <p className="text-[10px] text-subtle">
+                            {t('admin.quality.noDataInPeriod')}
+                          </p>
+                        </>
+                      ) : (
+                        <>
+                          <span className={`font-bold ${covColor}`}>{pct(s.coverage)}</span>
+                          <p className="text-[10px] text-subtle">
+                            {s.records.toLocaleString(locale)} /{' '}
+                            {data.expected.toLocaleString(locale)}
+                          </p>
+                          <p className="text-[10px] text-subtle">
+                            {t('detail.dailyRecords')}: {s.dailyRecords}
+                          </p>
+                        </>
+                      )}
                     </td>
                     <td className="px-3 py-2 tabular-nums text-[11px]">
-                      <span className="font-semibold text-ink">{s.gaps}</span>
-                      <p className="text-[10px] text-subtle">
-                        {fmtDuration(s.longestGapMs, locale)}
-                      </p>
+                      {noData ? (
+                        <span className="text-subtle">—</span>
+                      ) : (
+                        <>
+                          <span className="font-semibold text-ink">{s.gaps}</span>
+                          <p className="text-[10px] text-subtle">
+                            {fmtDuration(s.longestGapMs, locale)}
+                          </p>
+                        </>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       {s.suspect === 1 ? (
