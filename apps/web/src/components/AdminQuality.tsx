@@ -15,7 +15,7 @@ type QualityFilter =
   | 'soft'
   | 'low'
   | 'backfillError';
-type QualitySort = 'name' | 'coverage' | 'gaps' | 'uptime' | 'longest';
+type QualitySort = 'name' | 'coverage' | 'coverageDesc' | 'gaps' | 'uptime' | 'longest';
 
 export function AdminQuality() {
   const { t, locale } = useI18n();
@@ -74,6 +74,8 @@ export function AdminQuality() {
       switch (sort) {
         case 'coverage':
           return a.coverage - b.coverage || String(a.name).localeCompare(String(b.name));
+        case 'coverageDesc':
+          return b.coverage - a.coverage || String(a.name).localeCompare(String(b.name));
         case 'gaps':
           return b.gaps - a.gaps || String(a.name).localeCompare(String(b.name));
         case 'uptime':
@@ -264,6 +266,7 @@ export function AdminQuality() {
             className="shrink-0 rounded-xl border border-line/70 bg-alt px-3 py-2 text-sm text-ink outline-none focus:border-magenta/60"
           >
             <option value="coverage">{t('admin.quality.sort.coverage')}</option>
+            <option value="coverageDesc">{t('admin.quality.sort.coverageDesc')}</option>
             <option value="gaps">{t('admin.quality.sort.gaps')}</option>
             <option value="longest">{t('admin.quality.sort.longest')}</option>
             <option value="uptime">{t('admin.quality.sort.uptime')}</option>
