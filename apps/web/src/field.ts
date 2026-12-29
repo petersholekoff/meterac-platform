@@ -38,16 +38,21 @@ const NUANCE_ANCHORS: { t: number; c: Rgb }[] = [
   { t: 0.8, c: [251, 146, 60] },
   { t: 1, c: [220, 38, 38] }
 ];
-function nuanceStops(min: number, max: number, step: number) {
+function nuanceStops(
+  min: number,
+  max: number,
+  step: number,
+  anchors: { t: number; c: Rgb }[] = NUANCE_ANCHORS
+) {
   const count = Math.round((max - min) / step);
   return Array.from({ length: count }, (_, i) => {
     const t = count > 1 ? i / (count - 1) : 0;
-    let a = NUANCE_ANCHORS[0];
-    let b = NUANCE_ANCHORS[NUANCE_ANCHORS.length - 1];
-    for (let j = 0; j < NUANCE_ANCHORS.length - 1; j++) {
-      if (t >= NUANCE_ANCHORS[j].t && t <= NUANCE_ANCHORS[j + 1].t) {
-        a = NUANCE_ANCHORS[j];
-        b = NUANCE_ANCHORS[j + 1];
+    let a = anchors[0];
+    let b = anchors[anchors.length - 1];
+    for (let j = 0; j < anchors.length - 1; j++) {
+      if (t >= anchors[j].t && t <= anchors[j + 1].t) {
+        a = anchors[j];
+        b = anchors[j + 1];
         break;
       }
     }
@@ -59,6 +64,15 @@ function nuanceStops(min: number, max: number, step: number) {
 const PRESSURE_STOPS = nuanceStops(990, 1030, 0.5);
 // 110 нюанса за температура (-15…40 °C, по 0.5 °C).
 const TEMP_STOPS = nuanceStops(-15, 40, 0.5);
+// 200 нюанса за влажност (0–100 %, по 0.5 %) — сухо (амбър) → влажно (синьо).
+const RH_STOPS = nuanceStops(0, 100, 0.5, [
+  { t: 0, c: [217, 119, 6] },
+  { t: 0.3, c: [250, 204, 21] },
+  { t: 0.5, c: [163, 230, 53] },
+  { t: 0.7, c: [52, 211, 153] },
+  { t: 0.85, c: [34, 211, 238] },
+  { t: 1, c: [59, 130, 246] }
+]);
 
 // Точни граници на България (от bg-oblasti.geojson).
 export const BULGARIA_BOUNDS: [[number, number], [number, number]] = [
@@ -81,14 +95,9 @@ export const FIELD_DEFS: FieldDef[] = [
     unit: '%',
     min: 0,
     max: 100,
-    stops: [
-      { v: 0, c: [217, 119, 6] },
-      { v: 30, c: [250, 204, 21] },
-      { v: 50, c: [163, 230, 53] },
-      { v: 70, c: [52, 211, 153] },
-      { v: 85, c: [34, 211, 238] },
-      { v: 100, c: [59, 130, 246] }
-    ]
+    step: 0.5,
+    stops: RH_STOPS,
+    ticks: [0, 25, 50, 75, 100]
   },
   {
     key: 'p',
