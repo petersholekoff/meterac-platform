@@ -159,6 +159,9 @@ const backfillStmt = db.prepare(`SELECT * FROM backfill WHERE node_id = ?`);
 const dailyStatsStmt = db.prepare(
   `SELECT COUNT(*) AS n, MIN(date) AS first, MAX(date) AS last FROM daily WHERE node_id = ?`
 );
+const rawRangeStmt = db.prepare(
+  'SELECT MIN(ts) AS first, MAX(ts) AS last FROM readings WHERE node_id = ?'
+);
 const summaryStmt = db.prepare(`SELECT COUNT(*) AS n, SUM(online) AS online FROM nodes`);
 const currentCountStmt = db.prepare(
   `SELECT COUNT(*) AS n FROM readings WHERE source = 'current'`
@@ -1694,7 +1697,8 @@ app.get('/api/nodes/:id', async (req, reply) => {
   return {
     ...node,
     backfill: backfillStmt.get(id) ?? null,
-    daily: dailyStatsStmt.get(id)
+    daily: dailyStatsStmt.get(id),
+    raw: rawRangeStmt.get(id) ?? { first: null, last: null }
   };
 });
 

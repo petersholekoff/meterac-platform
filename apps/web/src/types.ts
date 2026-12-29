@@ -48,6 +48,7 @@ export interface BackfillInfo {
 export interface NodeDetail extends ApiNode {
   backfill: BackfillInfo | null;
   daily: { n: number; first: string | null; last: string | null };
+  raw: { first: number | null; last: number | null };
 }
 
 export interface SeriesResponse {

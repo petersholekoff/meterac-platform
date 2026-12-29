@@ -110,6 +110,16 @@ const bg: Dict = {
   'detail.overlayNone': 'Без',
   'detail.overlayYesterday': 'Вчера',
   'detail.overlayWeek': 'Преди 7 дни',
+  'detail.chooseDate': 'Избери дата',
+  'detail.live': 'Към живо',
+  'detail.dataFrom': 'Данни от {date}',
+  'detail.dateData': 'Данни за {date}',
+  'detail.dateNote':
+    'Показани са 5-минутните данни за избраната дата; ако няма raw архив — дневната стойност.',
+  'detail.prevMonth': 'Предишен месец',
+  'detail.nextMonth': 'Следващ месец',
+  'detail.month': 'Месец',
+  'detail.year': 'Година',
   'detail.suspect':
     'Данните от станцията изглеждат невалидни (стойности извън физичните граници) — показват се както ги изпраща станцията.',
   'detail.suspectSoft': 'Предупреждения за качеството на данните',
@@ -676,6 +686,16 @@ const en: Dict = {
   'detail.overlayNone': 'None',
   'detail.overlayYesterday': 'Yesterday',
   'detail.overlayWeek': '7 days ago',
+  'detail.chooseDate': 'Choose date',
+  'detail.live': 'Back to live',
+  'detail.dataFrom': 'Data since {date}',
+  'detail.dateData': 'Data for {date}',
+  'detail.dateNote':
+    'Showing 5-minute data for the selected date; if no raw archive exists — the daily value.',
+  'detail.prevMonth': 'Previous month',
+  'detail.nextMonth': 'Next month',
+  'detail.month': 'Month',
+  'detail.year': 'Year',
   'detail.suspect':
     'The station data looks invalid (values outside physical limits) — shown as reported by the station.',
   'detail.suspectSoft': 'Data quality warnings',
