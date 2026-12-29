@@ -197,12 +197,12 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
   const metricDef = METRICS.find((m) => m.key === metric)!;
   const isShortRange = range === '6H' || range === '24H' || range === '7D';
   const todayStr = dateStrOf(new Date());
-  let minDate: string | null = null;
-  if (node?.daily.first) minDate = node.daily.first;
-  if (node?.raw.first != null) {
-    const rawFirst = dateStrOf(new Date(node.raw.first));
-    if (!minDate || rawFirst < minDate) minDate = rawFirst;
-  }
+  // Календарът започва от първите реални (5-минутни) данни на станцията;
+  // само ако няма raw архив — от първия дневен агрегат.
+  const minDate: string | null =
+    node?.raw.first != null
+      ? dateStrOf(new Date(node.raw.first))
+      : node?.daily.first ?? null;
   const pm25 = pm25Level(node?.pm25);
   const flags = node?.quality_flags ?? [];
   const flagsText = flags.map((f) => t('flag.' + f)).join(', ');
