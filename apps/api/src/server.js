@@ -290,6 +290,31 @@ function computePmStuck(rows) {
   return byId;
 }
 
+// Заседнали влажностни сензори: 30-дневни дневни RH почти постоянно ~100%
+// (средно ≥98%, ≤3 различни стойности, поне 15 дни) и текущо RH ≥90%.
+let rhStuckCache = { at: 0, byId: new Map() };
+function computeRhStuck(rows) {
+  if (!rhStuckCache.at || Date.now() - rhStuckCache.at >= TEMP_BIAS_TTL_MS) {
+    const startDate = localDateStr(new Date(Date.now() - 29 * 86_400_000));
+    const stats = db
+      .prepare(
+        `SELECT node_id, COUNT(*) AS n, AVG(rh) AS avg, COUNT(DISTINCT rh) AS uniq
+         FROM daily WHERE date >= ? AND rh IS NOT NULL GROUP BY node_id`
+      )
+      .all(startDate);
+    rhStuckCache = { at: Date.now(), byId: new Map(stats.map((s) => [s.node_id, s])) };
+  }
+  const byId = new Map();
+  for (const r of rows) {
+    if (r.active !== 1 || r.rh == null || r.rh < 90) continue;
+    const s = rhStuckCache.byId.get(r.id);
+    if (s && s.n >= 15 && s.avg >= 98 && s.uniq <= 3) {
+      byId.set(r.id, { n: s.n, avg: +s.avg.toFixed(1), uniq: s.uniq });
+    }
+  }
+  return byId;
+}
+
 function computeTempBias(rows) {
   const byDate = recentDailyTemps();
   const clean = rows.filter(
@@ -357,6 +382,7 @@ const SOFT_METRIC_FLAGS = {
   dew: ['dew'],
   stuck: ['t', 'rh', 'dew'],
   pmStuck: ['pm25'],
+  rhStuck: ['rh', 'dew'],
   jump: ['t', 'p']
 };
 // Изключена ли е станцията за дадена метрика (за карти, таймлапс, медиани).
@@ -1657,6 +1683,12 @@ function enrichedNodes() {
   for (const r of rows) {
     if (!pmStuck.has(r.id)) continue;
     r.quality_flags = [...new Set([...r.quality_flags, 'pmStuck'])];
+    r.suspect = 1;
+  }
+  const rhStuck = computeRhStuck(rows);
+  for (const r of rows) {
+    if (!rhStuck.has(r.id)) continue;
+    r.quality_flags = [...new Set([...r.quality_flags, 'rhStuck'])];
     r.suspect = 1;
   }
   // Статистиките (медианата на мрежата) не ползват данни от съмнителни станции:

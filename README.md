@@ -52,6 +52,7 @@ All raw and derived data stays in the archive; quality flags only control what i
   - `dew` → dew point
   - `stuck` → temperature, humidity, dew point
   - `pmStuck` → PM2.5 (stuck/near-zero sensor)
+  - `rhStuck` → humidity and dew point (stuck near 100% RH sensor)
   - `jump` → temperature and pressure
 - **Public UI** — the station list and station page still show the station with a warning; the archive and per-station charts remain available.
 - **Checks** — plausible ranges, spatial deviation from neighboring stations (IDW; temperature and pressure), temperature outlier vs. monthly seasonal deviation, network-relative radiation/PM limits, stuck sensors, day-to-day jumps.
