@@ -18,17 +18,17 @@
 }
 
 .light {
-  --c-bg: 196 202 215;
-  --c-card: 238 241 246;
-  --c-alt: 209 215 226;
-  --c-line: 162 173 191;
-  --c-muted: 48 58 75;
-  --c-subtle: 70 81 99;
-  --c-ink: 20 26 37;
+  --c-bg: 165 172 188;
+  --c-card: 224 229 238;
+  --c-alt: 185 192 207;
+  --c-line: 140 151 170;
+  --c-muted: 35 44 60;
+  --c-subtle: 55 66 84;
+  --c-ink: 15 20 30;
   --c-magenta: 142 22 157;
   --c-purple: 91 33 182;
-  --c-map-mask: 170 180 198;
-  --c-map-border: 112 125 148;
+  --c-map-mask: 145 155 174;
+  --c-map-border: 92 105 128;
   color-scheme: light;
 }
 
