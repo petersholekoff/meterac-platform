@@ -91,14 +91,22 @@ export function AdminQuality() {
 
   const summary = useMemo(() => {
     const n = stations.length;
-    const avgCov = n ? stations.reduce((s, x) => s + x.coverage, 0) / n : 0;
+    const withData = stations.filter((s) => s.records > 0);
+    const avgCov = withData.length
+      ? withData.reduce((sum, x) => sum + x.coverage, 0) / withData.length
+      : 0;
+    const suspect = stations.filter((s) => s.suspect === 1).length;
+    const suspectActive = stations.filter((s) => s.suspect === 1 && s.active === 1).length;
     return {
       total: n,
+      withData: withData.length,
       avgCov,
-      low: stations.filter((s) => s.coverage < 0.9).length,
-      suspect: stations.filter((s) => s.suspect === 1).length,
+      low: withData.filter((s) => s.coverage < 0.9).length,
+      suspect,
+      suspectActive,
+      suspectOffline: suspect - suspectActive,
       backfillErr: stations.filter((s) => s.backfill && s.backfill.status !== 'done').length,
-      archive: stations.filter((s) => s.records === 0).length
+      archive: n - withData.length
     };
   }, [stations]);
 
@@ -226,8 +234,19 @@ export function AdminQuality() {
       )}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <SummaryCard label={t('list.stations')} value={String(summary.total)} />
-        <SummaryCard label={t('admin.quality.avgCoverage')} value={pct(summary.avgCov)} />
+        <SummaryCard
+          label={t('list.stations')}
+          value={String(summary.total)}
+          sub={t('admin.quality.withDataBreakdown', {
+            withData: summary.withData,
+            archive: summary.archive
+          })}
+        />
+        <SummaryCard
+          label={t('admin.quality.avgCoverage')}
+          value={pct(summary.avgCov)}
+          sub={t('admin.quality.withDataN', { n: summary.withData })}
+        />
         <SummaryCard
           label={t('admin.quality.filter.archive', { n: days })}
           value={String(summary.archive)}
@@ -237,11 +256,16 @@ export function AdminQuality() {
           label={t('admin.quality.lowCoverage')}
           value={String(summary.low)}
           color={summary.low ? 'text-amber-500' : 'text-ink'}
+          sub={t('admin.quality.withDataN', { n: summary.withData })}
         />
         <SummaryCard
           label={t('admin.quality.suspects')}
           value={String(summary.suspect)}
           color={summary.suspect ? 'text-amber-500' : 'text-ink'}
+          sub={t('admin.quality.suspectsBreakdown', {
+            active: summary.suspectActive,
+            offline: summary.suspectOffline
+          })}
         />
         <SummaryCard
           label={t('admin.quality.backfillErrors')}
@@ -458,16 +482,19 @@ export function AdminQuality() {
 function SummaryCard({
   label,
   value,
-  color
+  color,
+  sub
 }: {
   label: string;
   value: string;
   color?: string;
+  sub?: string;
 }) {
   return (
     <div className="rounded-2xl border border-line/50 bg-card p-3">
       <p className="text-[11px] text-muted">{label}</p>
       <p className={`mt-0.5 text-xl font-bold ${color ?? 'text-ink'}`}>{value}</p>
+      {sub && <p className="mt-0.5 text-[10px] text-subtle">{sub}</p>}
     </div>
   );
 }
