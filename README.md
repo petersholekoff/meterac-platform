@@ -46,7 +46,7 @@ Open `/admin` (old `#/admin` and `#/status` links redirect automatically). There
 
 All raw and derived data stays in the archive; quality flags only control what is shown in statistics, maps and rankings.
 
-- **Hard flags** — `range`, `spatial`, `temp_outlier`, `bias`, `cpm`, `pmHigh`: the station is treated as a suspect and excluded from map field/timelapse layers, network statistics and rankings. On the station map suspect stations are shown as warning markers in **All** and in the dedicated **Suspects** filter (hard: amber/red dashed, soft: amber; link to the admin suspects list), while the Active/Online/Offline filters show clean stations only. `bias` marks a persistent warm temperature bias (median daily difference ≥ +4 °C over 14 days vs. nearby same-altitude stations).
+- **Hard flags** — `range`, `spatial`, `temp_outlier`, `bias`, `cpm`, `pmHigh`: the station is treated as a suspect and excluded from map field/timelapse layers, network statistics and rankings. On the station map suspect stations are shown as warning markers in **All** and in the status filters (Active/Online/Offline), and isolated by the dedicated **Suspects** filter (hard: amber/red dashed, soft: amber; link to the admin suspects list). `bias` marks a persistent warm temperature bias (median daily difference ≥ +4 °C over 14 days vs. nearby same-altitude stations).
 - **Soft flags** — exclude only the affected metric:
   - `pressure` → pressure (`p`)
   - `dew` → dew point

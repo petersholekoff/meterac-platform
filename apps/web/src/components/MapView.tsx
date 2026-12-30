@@ -42,11 +42,10 @@ const FILTERS: { key: StatusFilter; labelKey: string }[] = [
 ];
 
 const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
-  // „Всички“ показва всички станции (вкл. съмнителните с предупредителен маркер);
-  // „Съмнителни“ — само тях; статусните филтри (активни/онлайн/офлайн) — само чистите.
+  // Статусните филтри показват всички станции с този статус (съмнителните — с
+  // предупредителен маркер); „Съмнителни“ е отделен филтър само за тях.
   if (filter === 'suspects') return n.suspect === 1;
   if (filter === 'all') return true;
-  if (n.suspect === 1) return false;
   if (filter === 'active') return n.active === 1;
   if (filter === 'online') return n.online === 1;
   return n.active !== 1;
