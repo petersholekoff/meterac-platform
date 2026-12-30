@@ -42,11 +42,11 @@ const FILTERS: { key: StatusFilter; labelKey: string }[] = [
 ];
 
 const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
-  // Съмнителните станции се виждат само във филтъра „Съмнителни“ (като
-  // предупредителни маркери) и остават изключени от полетата/таймлапса.
+  // „Всички“ показва всички станции (вкл. съмнителните с предупредителен маркер);
+  // „Съмнителни“ — само тях; статусните филтри (активни/онлайн/офлайн) — само чистите.
   if (filter === 'suspects') return n.suspect === 1;
-  if (n.suspect === 1) return false;
   if (filter === 'all') return true;
+  if (n.suspect === 1) return false;
   if (filter === 'active') return n.active === 1;
   if (filter === 'online') return n.online === 1;
   return n.active !== 1;
