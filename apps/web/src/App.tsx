@@ -123,17 +123,20 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    if (route.page !== 'cameras') return;
     let cancelled = false;
-    fetchCameras()
-      .then((c) => {
-        if (!cancelled) setCameras(c);
-      })
-      .catch(() => {});
+    const load = () =>
+      fetchCameras()
+        .then((c) => {
+          if (!cancelled) setCameras(c);
+        })
+        .catch(() => {});
+    load();
+    const timer = setInterval(load, 60_000);
     return () => {
       cancelled = true;
+      clearInterval(timer);
     };
-  }, [route.page]);
+  }, []);
 
   const toggleFavorite = (id: string) =>
     setFavorites((f) => (f.includes(id) ? f.filter((x) => x !== id) : [...f, id]));

@@ -190,6 +190,7 @@ export function StatusPage() {
               label={t('status.cameras')}
               value={`${data.cameras.active} / ${data.cameras.total}`}
             >
+              {t('status.camerasActive')} / {t('status.camerasTotal')} ·{' '}
               {t('status.camerasChecked')}:{' '}
               {data.cameras.lastCheckedAt
                 ? fmtDateTime(data.cameras.lastCheckedAt, locale)

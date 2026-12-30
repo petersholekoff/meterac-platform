@@ -1748,7 +1748,7 @@ function extraFlags(row) {
 }
 
 app.get('/api/cameras', async (_req, reply) => {
-  withShortCache(reply, 300);
+  withShortCache(reply, 15);
   return camerasStmt.all().map((c) => ({
     ...c,
     video_url: `https://meter.ac/gs/nodes/${c.node_id}/snap-video-last-1d.mp4`,
