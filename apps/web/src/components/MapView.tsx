@@ -31,13 +31,12 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type StatusFilter = 'all' | 'active' | 'online' | 'offline' | 'suspects';
+type StatusFilter = 'all' | 'active' | 'offline' | 'suspects';
 type MapMode = 'stations' | 'temp' | 'cameras' | 'timelapse';
 
 const FILTERS: { key: StatusFilter; labelKey: string; hintKey: string }[] = [
   { key: 'all', labelKey: 'map.all', hintKey: 'map.allHint' },
   { key: 'active', labelKey: 'map.active', hintKey: 'map.activeHint' },
-  { key: 'online', labelKey: 'map.online', hintKey: 'map.onlineHint' },
   { key: 'offline', labelKey: 'map.offline', hintKey: 'map.offlineHint' },
   { key: 'suspects', labelKey: 'map.suspects', hintKey: 'map.suspectsHint' }
 ];
@@ -48,7 +47,6 @@ const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
   if (filter === 'suspects') return n.suspect === 1;
   if (filter === 'all') return true;
   if (filter === 'active') return n.active === 1;
-  if (filter === 'online') return n.online === 1;
   return n.active !== 1;
 };
 
@@ -91,9 +89,7 @@ export function MapView({ nodes, cameras, onSelect }: Props) {
   const [initialParams] = useState(() => readHashParams());
   const [filter, setFilter] = useState<StatusFilter>(() => {
     const f = initialParams.get('filter');
-    return f === 'active' || f === 'online' || f === 'offline' || f === 'suspects'
-      ? f
-      : 'all';
+    return f === 'active' || f === 'offline' || f === 'suspects' ? f : 'all';
   });
   const [mode, setMode] = useState<MapMode>(() => {
     const m = initialParams.get('mode');
