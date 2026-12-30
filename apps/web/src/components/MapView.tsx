@@ -34,12 +34,12 @@ interface Props {
 type StatusFilter = 'all' | 'active' | 'online' | 'offline' | 'suspects';
 type MapMode = 'stations' | 'temp' | 'cameras' | 'timelapse';
 
-const FILTERS: { key: StatusFilter; labelKey: string }[] = [
-  { key: 'all', labelKey: 'map.all' },
-  { key: 'active', labelKey: 'map.active' },
-  { key: 'online', labelKey: 'map.online' },
-  { key: 'offline', labelKey: 'map.offline' },
-  { key: 'suspects', labelKey: 'map.suspects' }
+const FILTERS: { key: StatusFilter; labelKey: string; hintKey: string }[] = [
+  { key: 'all', labelKey: 'map.all', hintKey: 'map.allHint' },
+  { key: 'active', labelKey: 'map.active', hintKey: 'map.activeHint' },
+  { key: 'online', labelKey: 'map.online', hintKey: 'map.onlineHint' },
+  { key: 'offline', labelKey: 'map.offline', hintKey: 'map.offlineHint' },
+  { key: 'suspects', labelKey: 'map.suspects', hintKey: 'map.suspectsHint' }
 ];
 
 const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
@@ -752,10 +752,14 @@ export function MapView({ nodes, cameras, onSelect }: Props) {
                 <button
                   key={f.key}
                   onClick={() => setFilter(f.key)}
+                  title={t(f.hintKey)}
                   className={`rounded-md px-2 py-1 font-semibold transition ${
+                    f.key === 'suspects' ? 'border-l border-line/60 pl-2.5' : ''
+                  } ${
                     filter === f.key ? 'bg-magenta/15 text-magenta' : 'text-muted hover:text-ink'
                   }`}
                 >
+                  {f.key === 'suspects' ? '⚠ ' : ''}
                   {t(f.labelKey)} {count}
                 </button>
               );
