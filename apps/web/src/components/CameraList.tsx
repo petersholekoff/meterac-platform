@@ -17,7 +17,7 @@ export function CameraList({ cameras }: { cameras: CameraInfo[] }) {
   );
 }
 
-function CameraCard({ camera }: { camera: CameraInfo }) {
+export function CameraCard({ camera }: { camera: CameraInfo }) {
   const { t, locale } = useI18n();
   const [playing, setPlaying] = useState(false);
   return (

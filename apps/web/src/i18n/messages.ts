@@ -83,6 +83,7 @@ const bg: Dict = {
   'list.nearMeOff': 'Изключи',
 
   'detail.chart': 'Графика',
+  'detail.camera': 'Камера',
   'detail.raw5min': '5-мин данни',
   'detail.dailyAgg': 'дневни агрегати',
   'detail.csvTitle': 'Изтегли данните като CSV',
@@ -671,6 +672,7 @@ const en: Dict = {
   'list.nearMeOff': 'Turn off',
 
   'detail.chart': 'Chart',
+  'detail.camera': 'Camera',
   'detail.raw5min': '5-min data',
   'detail.dailyAgg': 'daily aggregates',
   'detail.csvTitle': 'Download the data as CSV',

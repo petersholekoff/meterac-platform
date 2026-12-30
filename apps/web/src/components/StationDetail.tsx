@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { NodeDetail, Quality, SeriesResponse } from '../types';
+import type { CameraInfo, NodeDetail, Quality, SeriesResponse } from '../types';
 import { fetchNode, fetchQuality, fetchSeries } from '../api';
 import { METRICS, RANGES, type RangeKey } from '../metrics';
 import { fmt0, fmt1, fmtDateTime, fmtDuration, pct } from '../format';
@@ -8,12 +8,14 @@ import { useI18n } from '../i18n';
 import { LineChart, type ChartSeries } from './LineChart';
 import { ClimateCard } from './ClimateCard';
 import { AqiCalendar } from './AqiCalendar';
+import { CameraCard } from './CameraList';
 import { downloadCsv } from '../csv';
 import { readHashParams, updateHashParams } from '../router';
 
 interface Props {
   id: string;
   favorite: boolean;
+  camera: CameraInfo | null;
   onStar: () => void;
   onBack: () => void;
 }
@@ -36,7 +38,7 @@ const dateRangeMs = (dateStr: string): [number, number] => {
   ];
 };
 
-export function StationDetail({ id, favorite, onStar, onBack }: Props) {
+export function StationDetail({ id, favorite, camera, onStar, onBack }: Props) {
   const { t, locale } = useI18n();
   const [initialParams] = useState(() => readHashParams());
   const [node, setNode] = useState<NodeDetail | null>(null);
@@ -300,6 +302,15 @@ export function StationDetail({ id, favorite, onStar, onBack }: Props) {
             ))}
           </div>
         </>
+      )}
+
+      {camera && (
+        <section className="space-y-2">
+          <h3 className="font-semibold">{t('detail.camera')}</h3>
+          <div className="max-w-md">
+            <CameraCard camera={camera} />
+          </div>
+        </section>
       )}
 
       <div className="rounded-2xl border border-line/50 bg-card p-4">

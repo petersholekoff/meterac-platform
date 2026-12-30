@@ -604,26 +604,39 @@ export function MapView({ nodes, cameras, onSelect }: Props) {
         });
         const safeName = escapeHtml(n.name);
         const safeId = escapeHtml(n.id);
+        const safeSnap = escapeHtml(c.snap_url);
+        const safeVideo = escapeHtml(c.video_url);
         const marker = L.marker([n.lat, n.lon], {
           icon,
           title: `${n.name} (${n.id})`
         });
         marker.bindPopup(
-          `<div style="min-width:190px;font-family:system-ui">
+          `<div style="min-width:210px;font-family:system-ui">
              <b>${safeName}</b><br/>
              <span style="color:#8A93A3">${safeId}${n.location ? ` · ${escapeHtml(n.location)}` : ''}</span><br/>
-             <img src="${escapeHtml(c.snap_url)}" alt="" loading="lazy" style="margin-top:6px;width:100%;border-radius:8px;display:block;background:#0B0D12"/>
+             <button type="button" data-cam-play style="position:relative;display:block;width:100%;margin-top:6px;padding:0;border:0;background:#0B0D12;border-radius:8px;overflow:hidden;cursor:pointer">
+               <img src="${safeSnap}" alt="" loading="lazy" style="width:100%;display:block"/>
+               <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);color:#fff;font-size:24px">▶</span>
+             </button>
+             <video data-cam-video controls playsinline preload="none" poster="${safeSnap}" style="display:none;width:100%;margin-top:6px;border-radius:8px;background:#000"><source src="${safeVideo}" type="video/mp4"/></video>
              <br/><a href="/node/${encodeURIComponent(n.id)}" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
              · <a href="/cameras" style="color:#D946EF;font-weight:600">${t('nav.cameras')}</a>
            </div>`
         );
         marker.on('popupopen', (e) => {
-          const link = (e.popup.getElement() as HTMLElement | null)?.querySelector(
-            'a[data-node]'
-          );
+          const root = e.popup.getElement() as HTMLElement | null;
+          const link = root?.querySelector('a[data-node]');
           link?.addEventListener('click', (ev) => {
             ev.preventDefault();
             onSelectRef.current(n.id);
+          });
+          const playBtn = root?.querySelector('button[data-cam-play]') as HTMLElement | null;
+          const video = root?.querySelector('video[data-cam-video]') as HTMLVideoElement | null;
+          playBtn?.addEventListener('click', () => {
+            if (!video) return;
+            playBtn.style.display = 'none';
+            video.style.display = 'block';
+            video.play().catch(() => {});
           });
         });
         marker.addTo(l);

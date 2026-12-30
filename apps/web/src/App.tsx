@@ -228,6 +228,7 @@ export default function App() {
             <StationDetail
               id={route.id}
               favorite={favorites.includes(route.id)}
+              camera={cameras.find((c) => c.node_id === route.id) ?? null}
               onStar={() => toggleFavorite(route.id)}
               onBack={goBack}
             />
