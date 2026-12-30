@@ -330,7 +330,9 @@ export function AdminOps() {
                   {alerts.recent.slice(0, 20).map((l, i) => (
                     <li key={i} className="flex gap-2">
                       <span className="shrink-0 tabular-nums text-subtle">{l.at ?? ''}</span>
-                      <span className="text-muted">{l.text}</span>
+                      <span className="text-muted">
+                        <AlertText text={l.text} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -532,6 +534,28 @@ export function AdminOps() {
         </div>
       </Section>
     </div>
+  );
+}
+
+/** Текст от лога с кликаеми линкове към станциите (N123 → /node/N123). */
+function AlertText({ text }: { text: string }) {
+  const parts = text.split(/(\bN\d+\b)/g);
+  return (
+    <>
+      {parts.map((part, i) =>
+        /^\bN\d+\b$/.test(part) ? (
+          <a
+            key={i}
+            href={`/node/${encodeURIComponent(part)}`}
+            className="font-semibold text-magenta transition hover:underline"
+          >
+            {part}
+          </a>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      )}
+    </>
   );
 }
 
