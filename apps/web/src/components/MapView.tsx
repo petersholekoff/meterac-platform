@@ -124,6 +124,9 @@ export function MapView({ nodes, cameras, onSelect }: Props) {
   const lastFieldRef = useRef<{ url: string; ts: number } | null>(null);
   const tlBustRef = useRef(false);
   const moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const popupOpenRef = useRef(false);
+  const pendingPopupRefreshRef = useRef(false);
+  const layerKeyRef = useRef('');
   onSelectRef.current = onSelect;
 
   // Споделяеми URL параметри на картата.
@@ -346,6 +349,18 @@ export function MapView({ nodes, cameras, onSelect }: Props) {
     addTiles(m);
     layer.current = L.layerGroup().addTo(m);
     map.current = m;
+    // Ако данните се обновят, докато е отворен popup (напр. играе видео),
+    // изчакваме popup-ът да се затвори и тогава пречертаваме маркерите.
+    m.on('popupopen', () => {
+      popupOpenRef.current = true;
+    });
+    m.on('popupclose', () => {
+      popupOpenRef.current = false;
+      if (pendingPopupRefreshRef.current) {
+        pendingPopupRefreshRef.current = false;
+        setDataVersion((v) => v + 1);
+      }
+    });
     const observer = new ResizeObserver(() => m.invalidateSize());
     observer.observe(el.current);
     return () => {
@@ -503,6 +518,17 @@ export function MapView({ nodes, cameras, onSelect }: Props) {
     const l = layer.current;
     const m = map.current;
     if (!l || !m) return;
+    const layerKey = `${mode}|${filter}|${fieldMetric}`;
+    if (
+      layerKeyRef.current === layerKey &&
+      popupOpenRef.current &&
+      (mode === 'stations' || mode === 'cameras')
+    ) {
+      pendingPopupRefreshRef.current = true;
+      return;
+    }
+    pendingPopupRefreshRef.current = false;
+    layerKeyRef.current = layerKey;
     l.clearLayers();
     if (overlay.current) {
       overlay.current.remove();

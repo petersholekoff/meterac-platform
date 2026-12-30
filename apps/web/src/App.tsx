@@ -107,7 +107,7 @@ export default function App() {
       fetchNodes()
         .then((n) => {
           if (!cancelled) {
-            setNodes(n);
+            setNodes((prev) => (JSON.stringify(prev) === JSON.stringify(n) ? prev : n));
             setError(null);
           }
         })
@@ -127,7 +127,9 @@ export default function App() {
     const load = () =>
       fetchCameras()
         .then((c) => {
-          if (!cancelled) setCameras(c);
+          if (!cancelled) {
+            setCameras((prev) => (JSON.stringify(prev) === JSON.stringify(c) ? prev : c));
+          }
         })
         .catch(() => {});
     load();
