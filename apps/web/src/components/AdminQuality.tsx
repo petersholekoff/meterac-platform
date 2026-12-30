@@ -92,21 +92,24 @@ export function AdminQuality() {
   const summary = useMemo(() => {
     const n = stations.length;
     const withData = stations.filter((s) => s.records > 0);
+    const archive = stations.filter((s) => s.records === 0);
     const avgCov = withData.length
       ? withData.reduce((sum, x) => sum + x.coverage, 0) / withData.length
       : 0;
-    const suspect = stations.filter((s) => s.suspect === 1).length;
-    const suspectActive = stations.filter((s) => s.suspect === 1 && s.active === 1).length;
+    const suspectsWithData = withData.filter((s) => s.suspect === 1).length;
+    const suspectsArchive = archive.filter((s) => s.suspect === 1).length;
     return {
       total: n,
       withData: withData.length,
       avgCov,
       low: withData.filter((s) => s.coverage < 0.9).length,
-      suspect,
-      suspectActive,
-      suspectOffline: suspect - suspectActive,
+      suspect: suspectsWithData + suspectsArchive,
+      suspectsWithData,
+      suspectsArchive,
+      cleanWithData: withData.length - suspectsWithData,
+      cleanArchive: archive.length - suspectsArchive,
       backfillErr: stations.filter((s) => s.backfill && s.backfill.status !== 'done').length,
-      archive: n - withData.length
+      archive: archive.length
     };
   }, [stations]);
 
@@ -263,8 +266,8 @@ export function AdminQuality() {
           value={String(summary.suspect)}
           color={summary.suspect ? 'text-amber-500' : 'text-ink'}
           sub={t('admin.quality.suspectsBreakdown', {
-            active: summary.suspectActive,
-            offline: summary.suspectOffline
+            withData: summary.suspectsWithData,
+            archive: summary.suspectsArchive
           })}
         />
         <SummaryCard
@@ -273,6 +276,18 @@ export function AdminQuality() {
           color={summary.backfillErr ? 'text-red-400' : 'text-ink'}
         />
       </div>
+      <p className="text-[11px] leading-relaxed text-subtle">
+        {t('admin.quality.breakdown', {
+          withData: summary.withData,
+          cleanWithData: summary.cleanWithData,
+          suspectsWithData: summary.suspectsWithData,
+          archive: summary.archive,
+          cleanArchive: summary.cleanArchive,
+          suspectsArchive: summary.suspectsArchive,
+          suspects: summary.suspect,
+          low: summary.low
+        })}
+      </p>
 
       <section className="rounded-2xl border border-line/50 bg-card p-4">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
