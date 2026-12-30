@@ -188,6 +188,7 @@ const bg: Dict = {
 
   'map.all': 'Всички',
   'map.active': 'Активни',
+  'map.online': 'Онлайн',
   'map.offline': 'Офлайн',
   'map.legendActive': 'активна',
   'map.legendOnline': 'онлайн',
@@ -769,6 +770,7 @@ const en: Dict = {
 
   'map.all': 'All',
   'map.active': 'Active',
+  'map.online': 'Online',
   'map.offline': 'Offline',
   'map.legendActive': 'active',
   'map.legendOnline': 'online',

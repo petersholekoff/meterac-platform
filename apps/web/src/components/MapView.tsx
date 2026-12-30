@@ -30,12 +30,13 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type StatusFilter = 'all' | 'active' | 'offline';
+type StatusFilter = 'all' | 'active' | 'online' | 'offline';
 type MapMode = 'stations' | 'temp' | 'timelapse';
 
 const FILTERS: { key: StatusFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'map.all' },
   { key: 'active', labelKey: 'map.active' },
+  { key: 'online', labelKey: 'map.online' },
   { key: 'offline', labelKey: 'map.offline' }
 ];
 
@@ -44,6 +45,7 @@ const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
   // но остават изключени от полетата/таймлапса и статистиките (usableForField).
   if (filter === 'all') return true;
   if (filter === 'active') return n.active === 1;
+  if (filter === 'online') return n.online === 1;
   return n.active !== 1;
 };
 
@@ -86,7 +88,7 @@ export function MapView({ nodes, onSelect }: Props) {
   const [initialParams] = useState(() => readHashParams());
   const [filter, setFilter] = useState<StatusFilter>(() => {
     const f = initialParams.get('filter');
-    return f === 'active' || f === 'offline' ? f : 'all';
+    return f === 'active' || f === 'online' || f === 'offline' ? f : 'all';
   });
   const [mode, setMode] = useState<MapMode>(() => {
     const m = initialParams.get('mode');
