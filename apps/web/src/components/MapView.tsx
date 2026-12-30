@@ -30,19 +30,22 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type StatusFilter = 'all' | 'active' | 'online' | 'offline';
+type StatusFilter = 'all' | 'active' | 'online' | 'offline' | 'suspects';
 type MapMode = 'stations' | 'temp' | 'timelapse';
 
 const FILTERS: { key: StatusFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'map.all' },
   { key: 'active', labelKey: 'map.active' },
   { key: 'online', labelKey: 'map.online' },
-  { key: 'offline', labelKey: 'map.offline' }
+  { key: 'offline', labelKey: 'map.offline' },
+  { key: 'suspects', labelKey: 'map.suspects' }
 ];
 
 const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
-  // Тежко съмнителните станции се виждат на картата като предупредителни маркери,
-  // но остават изключени от полетата/таймлапса и статистиките (usableForField).
+  // Съмнителните станции се виждат само във филтъра „Съмнителни“ (като
+  // предупредителни маркери) и остават изключени от полетата/таймлапса.
+  if (filter === 'suspects') return n.suspect === 1;
+  if (n.suspect === 1) return false;
   if (filter === 'all') return true;
   if (filter === 'active') return n.active === 1;
   if (filter === 'online') return n.online === 1;
@@ -88,7 +91,9 @@ export function MapView({ nodes, onSelect }: Props) {
   const [initialParams] = useState(() => readHashParams());
   const [filter, setFilter] = useState<StatusFilter>(() => {
     const f = initialParams.get('filter');
-    return f === 'active' || f === 'online' || f === 'offline' ? f : 'all';
+    return f === 'active' || f === 'online' || f === 'offline' || f === 'suspects'
+      ? f
+      : 'all';
   });
   const [mode, setMode] = useState<MapMode>(() => {
     const m = initialParams.get('mode');
@@ -510,13 +515,14 @@ export function MapView({ nodes, onSelect }: Props) {
       const CELL = 56;
       const addStationMarker = (n: ApiNode) => {
         const hard = hasHardSuspect(n);
-        const color = hard ? '#F59E0B' : n.active === 1 ? '#34D399' : '#6B7280';
+        const suspect = n.suspect === 1;
+        const color = suspect ? '#F59E0B' : n.active === 1 ? '#34D399' : '#6B7280';
         const marker = L.circleMarker([n.lat as number, n.lon as number], {
           radius: hard ? 7 : 6,
           color: hard ? '#DC2626' : color,
           weight: hard ? 2.5 : 2,
           fillColor: color,
-          fillOpacity: hard ? 0.9 : 0.75,
+          fillOpacity: suspect ? 0.9 : 0.75,
           dashArray: hard ? '3 2' : undefined
         });
         const safeId = escapeHtml(n.id);
@@ -732,7 +738,7 @@ export function MapView({ nodes, onSelect }: Props) {
           <span className="flex items-center gap-1.5">
             <i className="inline-block h-2.5 w-2.5 rounded-full border-2 border-red-500 bg-amber-400" />
             <a
-              href="/admin/suspects?severity=hard"
+              href="/admin/suspects"
               className="pointer-events-auto font-semibold text-amber-500 transition hover:text-amber-400 hover:underline"
             >
               ⚠ {t('map.legendSuspectHidden')} ↗
