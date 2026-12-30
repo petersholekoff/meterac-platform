@@ -18,17 +18,17 @@
 }
 
 .light {
-  --c-bg: 232 235 241;
-  --c-card: 255 255 255;
-  --c-alt: 225 230 238;
-  --c-line: 190 198 210;
-  --c-muted: 59 67 80;
-  --c-subtle: 84 93 107;
-  --c-ink: 8 10 14;
-  --c-magenta: 150 20 165;
+  --c-bg: 219 224 233;
+  --c-card: 240 243 247;
+  --c-alt: 228 232 240;
+  --c-line: 180 189 204;
+  --c-muted: 64 74 91;
+  --c-subtle: 86 97 115;
+  --c-ink: 23 29 41;
+  --c-magenta: 142 22 157;
   --c-purple: 91 33 182;
-  --c-map-mask: 203 213 225;
-  --c-map-border: 148 163 184;
+  --c-map-mask: 195 204 219;
+  --c-map-border: 135 148 170;
   color-scheme: light;
 }
 
