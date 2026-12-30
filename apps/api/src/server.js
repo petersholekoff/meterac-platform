@@ -240,6 +240,11 @@ const recentStmt = db.prepare(`
 
 const FRESH_WINDOW_MS = 3600_000;
 const ENRICH_TTL_MS = 60_000;
+
+/** Брой 5-минутни слотове в полуотворения интервал [from, to). */
+function expectedRawBuckets(from, to) {
+  return Math.max(1, Math.ceil(to / 300_000) - Math.ceil(from / 300_000));
+}
 let enrichedCache = { at: 0, median: null, rows: [] };
 
 // Дневни температури за последните 14 дни — кешират се по 1 час (daily се обновява веднъж дневно).
@@ -1124,7 +1129,7 @@ app.get('/api/admin/quality', async (req, reply) => {
   }
   const now = Date.now();
   const from = now - days * 86_400_000;
-  const expected = Math.floor((now - from) / 300_000) + 1;
+  const expected = expectedRawBuckets(from, now);
   const rows = enrichedNodes().rows;
   const dailyStart = localDateStr(new Date(from));
   const dailyCounts = new Map(dailyCountsRangeStmt.all(dailyStart).map((r) => [r.node_id, r.n]));
@@ -1157,7 +1162,7 @@ app.get('/api/admin/quality', async (req, reply) => {
             : 'soft'
           : null,
       records: cnt.n,
-      coverage: +(cnt.n / expected).toFixed(4),
+      coverage: +Math.min(1, cnt.n / expected).toFixed(4),
       first: cnt.first,
       last: cnt.last,
       gaps: gaps.n,
@@ -1957,7 +1962,7 @@ app.get('/api/nodes/:id/quality', async (req, reply) => {
   const toDate = localDateStr(new Date(to));
   const daily = dailyQualityStmt.get(id, fromDate, toDate);
 
-  const expectedRaw = Math.max(1, Math.floor((to - from) / 300_000) + 1);
+  const expectedRaw = expectedRawBuckets(from, to);
   const expectedDaily = Math.max(1, Math.round((to - from) / 86_400_000));
 
   withShortCache(reply, 60);
@@ -1968,14 +1973,14 @@ app.get('/api/nodes/:id/quality', async (req, reply) => {
     raw: {
       points: raw.n,
       expected: expectedRaw,
-      coverage: raw.n / expectedRaw,
+      coverage: Math.min(1, raw.n / expectedRaw),
       first: raw.first,
       last: raw.last
     },
     daily: {
       points: daily.n,
       expected: expectedDaily,
-      coverage: daily.n / expectedDaily,
+      coverage: Math.min(1, daily.n / expectedDaily),
       first: daily.first,
       last: daily.last
     },
