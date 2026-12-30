@@ -186,7 +186,7 @@ const bg: Dict = {
   'cameras.video': 'видео: {size}',
   'cameras.updated': 'обновено {date}',
 
-  'map.all': 'Всички',
+  'map.all': 'Всички (без съмнителни)',
   'map.active': 'Активни',
   'map.online': 'Онлайн',
   'map.offline': 'Офлайн',
@@ -769,7 +769,7 @@ const en: Dict = {
   'cameras.video': 'video: {size}',
   'cameras.updated': 'updated {date}',
 
-  'map.all': 'All',
+  'map.all': 'All (non-suspect)',
   'map.active': 'Active',
   'map.online': 'Online',
   'map.offline': 'Offline',
