@@ -726,7 +726,12 @@ export function MapView({ nodes, onSelect }: Props) {
             <i className="inline-block h-2.5 w-2.5 rounded-full bg-subtle" />{' '}
             {t('map.legendOffline')}
           </span>
-          <span className="text-amber-500">⚠ {t('map.legendSuspectHidden')}</span>
+          <a
+            href="/admin/suspects?severity=hard"
+            className="pointer-events-auto inline-flex items-center gap-1 font-semibold text-amber-500 transition hover:text-amber-400 hover:underline"
+          >
+            ⚠ {t('map.legendSuspectHidden')} ↗
+          </a>
         </div>
       ) : (
         <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">

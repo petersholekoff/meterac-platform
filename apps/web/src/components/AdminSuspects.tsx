@@ -12,7 +12,7 @@ import {
 } from '../api';
 import { fmt0, fmt1, fmtDateTime, fmtDuration } from '../format';
 import { useI18n } from '../i18n';
-import { navigate } from '../router';
+import { navigate, readHashParams } from '../router';
 import { downloadCsv } from '../csv';
 
 function downloadJson(filename: string, data: unknown) {
@@ -34,7 +34,10 @@ export function AdminSuspects() {
   const [loading, setLoading] = useState(false);
   const [query, setQuery] = useState('');
   const [flagFilter, setFlagFilter] = useState<string | null>(null);
-  const [severity, setSeverity] = useState<'all' | 'hard' | 'soft'>('all');
+  const [severity, setSeverity] = useState<'all' | 'hard' | 'soft'>(() => {
+    const s = readHashParams().get('severity');
+    return s === 'hard' || s === 'soft' ? s : 'all';
+  });
   const [histHours, setHistHours] = useState(24);
   const [history, setHistory] = useState<AdminSuspectHistory | null>(null);
   const [detailId, setDetailId] = useState<string | null>(null);
