@@ -100,6 +100,8 @@ export function AdminQuality() {
     const suspectsArchive = archive.filter((s) => s.suspect === 1).length;
     return {
       total: n,
+      active: stations.filter((s) => s.active === 1).length,
+      online: stations.filter((s) => s.online === 1).length,
       withData: withData.length,
       avgCov,
       low: withData.filter((s) => s.coverage < 0.9).length,
@@ -236,7 +238,7 @@ export function AdminQuality() {
         </p>
       )}
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <SummaryCard
           label={t('list.stations')}
           value={String(summary.total)}
@@ -244,6 +246,17 @@ export function AdminQuality() {
             withData: summary.withData,
             archive: summary.archive
           })}
+        />
+        <SummaryCard
+          label={t('admin.quality.activeStations')}
+          value={String(summary.active)}
+          color="text-emerald-500"
+          sub={t('admin.quality.activeHint')}
+        />
+        <SummaryCard
+          label={t('admin.quality.onlineStations')}
+          value={String(summary.online)}
+          sub={t('admin.quality.onlineHint')}
         />
         <SummaryCard
           label={t('admin.quality.avgCoverage')}
@@ -285,7 +298,9 @@ export function AdminQuality() {
           cleanArchive: summary.cleanArchive,
           suspectsArchive: summary.suspectsArchive,
           suspects: summary.suspect,
-          low: summary.low
+          low: summary.low,
+          active: summary.active,
+          online: summary.online
         })}
       </p>
 
