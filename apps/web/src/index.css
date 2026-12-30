@@ -58,6 +58,13 @@ body {
   outline-offset: 2px;
 }
 
+@media (max-width: 639px) {
+  /* На мобилни зуумът е с pinch; скриваме +/− за да не застъпва филтрите на картата. */
+  .leaflet-control-zoom {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

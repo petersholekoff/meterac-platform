@@ -140,7 +140,12 @@ export function AdminDemoEdit() {
                     <input readOnly value={station.location ?? ''} className={demoInputCls} />
                   </Field>
                   <Field label={t('admin.edit.field.sensors')}>
-                    <input readOnly value={station.sensors ?? ''} className={demoInputCls} />
+                    <textarea
+                      readOnly
+                      rows={2}
+                      value={station.sensors ?? ''}
+                      className={`${demoInputCls} break-all font-mono text-[11px]`}
+                    />
                   </Field>
                   <Field label={t('admin.edit.field.lat')}>
                     <input
