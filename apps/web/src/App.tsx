@@ -256,7 +256,11 @@ export default function App() {
               ) : route.page === 'cameras' ? (
                 <CameraList cameras={cameras} />
               ) : route.page === 'map' ? (
-                <MapView nodes={nodes} onSelect={(id) => navigate(`/node/${id}`)} />
+                <MapView
+                  nodes={nodes}
+                  cameras={cameras}
+                  onSelect={(id) => navigate(`/node/${id}`)}
+                />
               ) : route.page === 'compare' ? (
                 <ComparePage nodes={nodes} favorites={favorites} />
               ) : route.page === 'about' ? (

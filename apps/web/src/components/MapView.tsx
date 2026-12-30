@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import type { ApiNode, Timelapse } from '../types';
+import type { ApiNode, CameraInfo, Timelapse } from '../types';
 import { fetchTimelapse } from '../api';
 import { fmt0, fmt1 } from '../format';
 import { useI18n } from '../i18n';
@@ -27,11 +27,12 @@ import { readHashParams, updateHashParams } from '../router';
 
 interface Props {
   nodes: ApiNode[];
+  cameras: CameraInfo[];
   onSelect: (id: string) => void;
 }
 
 type StatusFilter = 'all' | 'active' | 'online' | 'offline' | 'suspects';
-type MapMode = 'stations' | 'temp' | 'timelapse';
+type MapMode = 'stations' | 'temp' | 'cameras' | 'timelapse';
 
 const FILTERS: { key: StatusFilter; labelKey: string }[] = [
   { key: 'all', labelKey: 'map.all' },
@@ -77,7 +78,7 @@ const labelIcon = (text: string) =>
     iconAnchor: [20, 7]
   });
 
-export function MapView({ nodes, onSelect }: Props) {
+export function MapView({ nodes, cameras, onSelect }: Props) {
   const { t, locale } = useI18n();
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
@@ -96,7 +97,7 @@ export function MapView({ nodes, onSelect }: Props) {
   });
   const [mode, setMode] = useState<MapMode>(() => {
     const m = initialParams.get('mode');
-    return m === 'temp' || m === 'timelapse' ? m : 'stations';
+    return m === 'temp' || m === 'cameras' || m === 'timelapse' ? m : 'stations';
   });
   const [dataVersion, setDataVersion] = useState(0);
   const [moveTick, setMoveTick] = useState(0);
@@ -133,7 +134,10 @@ export function MapView({ nodes, onSelect }: Props) {
   useEffect(() => {
     updateHashParams('/map', {
       mode: mode === 'stations' ? undefined : mode,
-      metric: mode !== 'stations' && fieldMetric !== 't' ? fieldMetric : undefined,
+      metric:
+        (mode === 'temp' || mode === 'timelapse') && fieldMetric !== 't'
+          ? fieldMetric
+          : undefined,
       filter: mode === 'stations' && filter !== 'all' ? filter : undefined,
       hours: mode === 'timelapse' && tlHours !== 24 ? tlHours : undefined,
       date: mode === 'timelapse' && tlDate ? tlDate : undefined
@@ -590,6 +594,47 @@ export function MapView({ nodes, onSelect }: Props) {
       return;
     }
 
+    if (mode === 'cameras') {
+      const byId = new Map(nodes.map((n) => [n.id, n]));
+      for (const c of cameras) {
+        const n = byId.get(c.node_id);
+        if (!n || n.lat == null || n.lon == null) continue;
+        const icon = L.divIcon({
+          className: '',
+          html: `<div style="width:28px;height:28px;border-radius:9999px;background:rgba(217,70,239,.92);border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;font-size:14px">📷</div>`,
+          iconSize: [28, 28],
+          iconAnchor: [14, 14],
+          popupAnchor: [0, -14]
+        });
+        const safeName = escapeHtml(n.name);
+        const safeId = escapeHtml(n.id);
+        const marker = L.marker([n.lat, n.lon], {
+          icon,
+          title: `${n.name} (${n.id})`
+        });
+        marker.bindPopup(
+          `<div style="min-width:190px;font-family:system-ui">
+             <b>${safeName}</b><br/>
+             <span style="color:#8A93A3">${safeId}${n.location ? ` · ${escapeHtml(n.location)}` : ''}</span><br/>
+             <img src="${escapeHtml(c.snap_url)}" alt="" loading="lazy" style="margin-top:6px;width:100%;border-radius:8px;display:block;background:#0B0D12"/>
+             <br/><a href="/node/${encodeURIComponent(n.id)}" data-node="${safeId}" style="color:#D946EF;font-weight:600">${t('map.openStation')}</a>
+             · <a href="/cameras" style="color:#D946EF;font-weight:600">${t('nav.cameras')}</a>
+           </div>`
+        );
+        marker.on('popupopen', (e) => {
+          const link = (e.popup.getElement() as HTMLElement | null)?.querySelector(
+            'a[data-node]'
+          );
+          link?.addEventListener('click', (ev) => {
+            ev.preventDefault();
+            onSelectRef.current(n.id);
+          });
+        });
+        marker.addTo(l);
+      }
+      return;
+    }
+
     let field: FieldImage | null = null;
     if (mode === 'temp') {
       const pts: FieldPoint[] = nodes
@@ -636,7 +681,7 @@ export function MapView({ nodes, onSelect }: Props) {
       L.marker([c.lat, c.lon], { interactive: false, icon: labelIcon(formatFieldValue(def, c.v)) }).addTo(l);
     }
     regions.current?.bringToFront();
-  }, [nodes, filter, t, mode, dataVersion, tlIndex, tl, moveTick, fieldMetric]);
+  }, [nodes, cameras, filter, t, mode, dataVersion, tlIndex, tl, moveTick, fieldMetric]);
 
   const nowDate = new Date();
   const todayStr = `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}-${String(nowDate.getDate()).padStart(2, '0')}`;
@@ -666,6 +711,7 @@ export function MapView({ nodes, onSelect }: Props) {
             [
               { key: 'stations', label: t('map.layerStations') },
               { key: 'temp', label: t('map.layerField') },
+              { key: 'cameras', label: t('map.layerCameras') },
               { key: 'timelapse', label: t('map.layerTimelapse') }
             ] as const
           ).map((item) => (
@@ -683,7 +729,7 @@ export function MapView({ nodes, onSelect }: Props) {
             </button>
           ))}
         </div>
-        {mode !== 'stations' && (
+        {(mode === 'temp' || mode === 'timelapse') && (
           <div className="flex flex-wrap justify-end gap-1 rounded-lg bg-bg/90 p-1 text-[11px] backdrop-blur">
             {FIELD_DEFS.map((d) => (
               <button
@@ -743,6 +789,10 @@ export function MapView({ nodes, onSelect }: Props) {
               ⚠ {t('map.legendSuspectHidden')} ↗
             </a>
           </span>
+        </div>
+      ) : mode === 'cameras' ? (
+        <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
+          📷 {t('map.camerasNote', { n: cameras.length })}
         </div>
       ) : (
         <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
