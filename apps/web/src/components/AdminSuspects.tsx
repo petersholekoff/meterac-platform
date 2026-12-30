@@ -522,12 +522,12 @@ export function AdminSuspects() {
 /* ------------------------------------------------------------------ detail modal */
 
 const SPARK_METRICS: [string, keyof ReadingRow, string][] = [
-  ['t', 't', '#FF8A65'],
-  ['dew', 'dew', '#FACC15'],
-  ['p', 'p_sea', '#C084FC'],
-  ['rh', 'rh', '#38BDF8'],
-  ['pm25', 'pm25', '#34D399'],
-  ['cpm', 'cpm', '#A3E635']
+  ['t', 't', 'var(--c-tile-t)'],
+  ['dew', 'dew', 'var(--c-tile-dew)'],
+  ['p', 'p_sea', 'var(--c-tile-p)'],
+  ['rh', 'rh', 'var(--c-tile-rh)'],
+  ['pm25', 'pm25', 'var(--c-aqi-good)'],
+  ['cpm', 'cpm', 'var(--c-tile-cpm)']
 ];
 
 function SuspectDetailModal({

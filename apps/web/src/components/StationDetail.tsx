@@ -275,18 +275,18 @@ export function StationDetail({ id, favorite, camera, onStar, onBack }: Props) {
             </p>
           )}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            <Tile label={t('metric.t')} value={`${fmt1(node?.t)} °C`} color="#FF8A65" />
-            <Tile label={t('metric.dew')} value={`${fmt1(node?.dew)} °C`} color="#FACC15" />
-            <Tile label={t('metric.p')} value={`${fmt1(node?.p_sea)} hPa`} color="#C084FC" />
-            <Tile label={t('metric.p_raw')} value={`${fmt1(node?.p_raw)} hPa`} color="#C084FC" />
-            <Tile label={t('metric.rh')} value={`${fmt0(node?.rh)} %`} color="#38BDF8" />
+            <Tile label={t('metric.t')} value={`${fmt1(node?.t)} °C`} color="var(--c-tile-t)" />
+            <Tile label={t('metric.dew')} value={`${fmt1(node?.dew)} °C`} color="var(--c-tile-dew)" />
+            <Tile label={t('metric.p')} value={`${fmt1(node?.p_sea)} hPa`} color="var(--c-tile-p)" />
+            <Tile label={t('metric.p_raw')} value={`${fmt1(node?.p_raw)} hPa`} color="var(--c-tile-p)" />
+            <Tile label={t('metric.rh')} value={`${fmt0(node?.rh)} %`} color="var(--c-tile-rh)" />
             <Tile
               label={t('metric.pm25')}
               value={`${fmt0(node?.pm25)} µg/m³`}
-              color={pm25?.color ?? '#34D399'}
+              color={pm25?.color ?? 'var(--c-aqi-good)'}
               badge={pm25 ? t('aqi.' + pm25.key) : undefined}
             />
-            <Tile label={t('metric.cpm')} value={`${fmt0(node?.cpm)} CPM`} color="#A3E635" />
+            <Tile label={t('metric.cpm')} value={`${fmt0(node?.cpm)} CPM`} color="var(--c-tile-cpm)" />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-[10px] text-subtle">

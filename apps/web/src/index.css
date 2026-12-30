@@ -14,6 +14,17 @@
   --c-purple: 139 92 246;
   --c-map-mask: 11 13 18;
   --c-map-border: 30 41 59;
+  --c-tile-t: #ff8a65;
+  --c-tile-dew: #facc15;
+  --c-tile-p: #c084fc;
+  --c-tile-rh: #38bdf8;
+  --c-tile-cpm: #a3e635;
+  --c-aqi-good: #34d399;
+  --c-aqi-fair: #facc15;
+  --c-aqi-moderate: #fb923c;
+  --c-aqi-poor: #f87171;
+  --c-aqi-veryPoor: #c084fc;
+  --c-aqi-extreme: #dc2626;
   color-scheme: dark;
 }
 
@@ -29,7 +40,44 @@
   --c-purple: 91 33 182;
   --c-map-mask: 145 155 174;
   --c-map-border: 92 105 128;
+  --c-tile-t: #c2410c;
+  --c-tile-dew: #a16207;
+  --c-tile-p: #6d28d9;
+  --c-tile-rh: #0369a1;
+  --c-tile-cpm: #4d7c0f;
+  --c-aqi-good: #047857;
+  --c-aqi-fair: #a16207;
+  --c-aqi-moderate: #c2410c;
+  --c-aqi-poor: #b91c1c;
+  --c-aqi-veryPoor: #7e22ce;
+  --c-aqi-extreme: #991b1b;
   color-scheme: light;
+}
+
+/* По-тъмни акцентни цветове в светлата тема за четим контраст. */
+.light .text-amber-500,
+.light .text-amber-400 {
+  color: #b45309;
+}
+.light .text-yellow-500,
+.light .text-yellow-400 {
+  color: #a16207;
+}
+.light .text-orange-400 {
+  color: #c2410c;
+}
+.light .text-emerald-500,
+.light .text-emerald-400 {
+  color: #047857;
+}
+.light .text-sky-400 {
+  color: #0369a1;
+}
+.light .text-red-400 {
+  color: #b91c1c;
+}
+.light .text-red-300 {
+  color: #dc2626;
 }
 
 html,

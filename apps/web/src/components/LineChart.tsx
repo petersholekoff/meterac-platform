@@ -14,6 +14,20 @@ export interface ChartSeries {
   dashed?: boolean;
 }
 
+// По-тъмни варианти на линиите за светлата тема (четим контраст върху светъл фон).
+const LIGHT_LINE_COLORS: Record<string, string> = {
+  '#FF8A65': '#C2410C',
+  '#FACC15': '#A16207',
+  '#C084FC': '#6D28D9',
+  '#38BDF8': '#0369A1',
+  '#34D399': '#047857',
+  '#A3E635': '#4D7C0F',
+  '#94A3B8': '#64748B',
+  '#D946EF': '#A21CAF',
+  '#8B5CF6': '#6D28D9',
+  '#FB923C': '#C2410C'
+};
+
 interface Props {
   series: ChartSeries[];
   unit: string;
@@ -63,6 +77,9 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
     const tooltipBg = v('--c-card', '#1B2130');
     const tooltipBorder = v('--c-line', '#252B38');
     const tooltipText = v('--c-ink', '#ffffff');
+    const isLight = document.documentElement.classList.contains('light');
+    const lineColor = (color: string) =>
+      isLight ? (LIGHT_LINE_COLORS[color.toUpperCase()] ?? color) : color;
 
     chart.current?.setOption(
       {
@@ -125,16 +142,16 @@ export function LineChart({ series, unit, decimals, showLegend = false, locale =
           data: s.points,
           lineStyle: {
             width: s.dashed ? 1.8 : 2.5,
-            color: s.color,
+            color: lineColor(s.color),
             type: s.dashed ? 'dashed' : 'solid'
           },
-          itemStyle: { color: s.color },
+          itemStyle: { color: lineColor(s.color) },
           areaStyle:
             series.length === 1 && !s.dashed
               ? {
                   color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
-                    { offset: 0, color: hexAlpha(s.color, 0.35) },
-                    { offset: 1, color: hexAlpha(s.color, 0) }
+                    { offset: 0, color: hexAlpha(lineColor(s.color), 0.35) },
+                    { offset: 1, color: hexAlpha(lineColor(s.color), 0) }
                   ])
                 }
               : undefined

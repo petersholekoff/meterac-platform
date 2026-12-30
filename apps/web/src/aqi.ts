@@ -5,12 +5,12 @@ export interface AqiLevel {
 
 // Европейски индекс за качество на въздуха (EEA/EAQI).
 export const AQI_LEVELS: AqiLevel[] = [
-  { key: 'good', color: '#34D399' },
-  { key: 'fair', color: '#FACC15' },
-  { key: 'moderate', color: '#FB923C' },
-  { key: 'poor', color: '#F87171' },
-  { key: 'veryPoor', color: '#C084FC' },
-  { key: 'extreme', color: '#DC2626' }
+  { key: 'good', color: 'var(--c-aqi-good)' },
+  { key: 'fair', color: 'var(--c-aqi-fair)' },
+  { key: 'moderate', color: 'var(--c-aqi-moderate)' },
+  { key: 'poor', color: 'var(--c-aqi-poor)' },
+  { key: 'veryPoor', color: 'var(--c-aqi-veryPoor)' },
+  { key: 'extreme', color: 'var(--c-aqi-extreme)' }
 ];
 
 // Горни граници на първите пет категории [µg/m³].
