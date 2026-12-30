@@ -1,5 +1,7 @@
 # MeterAC Platform
 
+**Live demo (test mode):** <https://hp-8200-elite.tail697dbe.ts.net/> · **Admin (demo, read-only):** <https://hp-8200-elite.tail697dbe.ts.net/admin>
+
 [![Build](https://github.com/petersholekoff/meterac-platform/actions/workflows/build.yml/badge.svg)](https://github.com/petersholekoff/meterac-platform/actions/workflows/build.yml)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue.svg)](LICENSE)
 ![Node.js 22](https://img.shields.io/badge/node-22-339933?logo=nodejs&logoColor=white)
