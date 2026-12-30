@@ -40,9 +40,8 @@ const FILTERS: { key: StatusFilter; labelKey: string }[] = [
 ];
 
 const matchesFilter = (n: ApiNode, filter: StatusFilter): boolean => {
-  // Тежко съмнителните станции не се показват на картата; меките флагове
-  // изключват само данните за съответната метрика (виж usableForField).
-  if (hasHardSuspect(n)) return false;
+  // Тежко съмнителните станции се виждат на картата като предупредителни маркери,
+  // но остават изключени от полетата/таймлапса и статистиките (usableForField).
   if (filter === 'all') return true;
   if (filter === 'active') return n.active === 1;
   return n.active !== 1;
@@ -508,13 +507,15 @@ export function MapView({ nodes, onSelect }: Props) {
       const zoom = m.getZoom();
       const CELL = 56;
       const addStationMarker = (n: ApiNode) => {
-        const color = n.active === 1 ? '#34D399' : '#6B7280';
+        const hard = hasHardSuspect(n);
+        const color = hard ? '#F59E0B' : n.active === 1 ? '#34D399' : '#6B7280';
         const marker = L.circleMarker([n.lat as number, n.lon as number], {
-          radius: 6,
-          color,
-          weight: 2,
+          radius: hard ? 7 : 6,
+          color: hard ? '#DC2626' : color,
+          weight: hard ? 2.5 : 2,
           fillColor: color,
-          fillOpacity: 0.75
+          fillOpacity: hard ? 0.9 : 0.75,
+          dashArray: hard ? '3 2' : undefined
         });
         const safeId = escapeHtml(n.id);
         const flagsText = (n.quality_flags ?? []).map((f) => t('flag.' + f)).join(', ');
@@ -726,12 +727,15 @@ export function MapView({ nodes, onSelect }: Props) {
             <i className="inline-block h-2.5 w-2.5 rounded-full bg-subtle" />{' '}
             {t('map.legendOffline')}
           </span>
-          <a
-            href="/admin/suspects?severity=hard"
-            className="pointer-events-auto inline-flex items-center gap-1 font-semibold text-amber-500 transition hover:text-amber-400 hover:underline"
-          >
-            ⚠ {t('map.legendSuspectHidden')} ↗
-          </a>
+          <span className="flex items-center gap-1.5">
+            <i className="inline-block h-2.5 w-2.5 rounded-full border-2 border-red-500 bg-amber-400" />
+            <a
+              href="/admin/suspects?severity=hard"
+              className="pointer-events-auto font-semibold text-amber-500 transition hover:text-amber-400 hover:underline"
+            >
+              ⚠ {t('map.legendSuspectHidden')} ↗
+            </a>
+          </span>
         </div>
       ) : (
         <div className="pointer-events-none absolute bottom-4 left-4 z-[500] rounded-lg bg-bg/85 px-3 py-2 text-[11px] text-muted backdrop-blur">
